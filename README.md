@@ -61,7 +61,7 @@ En **Crear parche** elegís la carpeta del servidor web, el número (sugiere el 
 Crea `patch\psNNNN.patch` y pone `PatchFileVersion=N` en `UpdateVersion.ini` (conserva el resto del archivo).
 **Aplicar parche** sirve para probarlo en un cliente: mezcla el parche, copia los sueltos y pone `CurrentVersion=N` en `Version.ini`.
 
-## Shaiya Updater (ShaiyaUpdater.exe)
+## <img src="https://github.com/Lahrenheit/sah-unpacker/blob/main/IconGroup2-4.png" width="50" height="50"/> Shaiya Updater (ShaiyaUpdater.exe)
 ![Screenshot 56](https://github.com/Lahrenheit/sah-unpacker/blob/main/shaiyaupdater.png)
 
 Updater propio para los jugadores: va en la **carpeta del cliente**, junto a `data.sah`.
