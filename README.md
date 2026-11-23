@@ -4,8 +4,14 @@
 ![Tamaño del repo](https://img.shields.io/github/repo-size/Lahrenheit/sah-unpacker?style=flat) ![Última versión](https://img.shields.io/github/v/release/Lahrenheit/sah-unpacker?style=flat&color=success)
 ![Descargas totales](https://img.shields.io/github/downloads/Lahrenheit/sah-unpacker/total?style=flat&color=blue) [![Donate](https://tinyurl.com/2fjj49ru)](http://tinyurl.com/lahrenheit)
 
+![Screenshot 55](https://github.com/Lahrenheit/sah-unpacker/blob/main/sahunpacker.png)
+
 Editor de `data.sah` + `data.saf` de Shaiya (cliente clásico). Misma ventana que el VPK Unpacker Tool de Torrente Online.
 Soporta `.saf` de más de 4 GB (offsets de 64 bits).
+
+
+
+
 
 ## Usar
 - **Sin compilar:** doble clic a `run_sah_tool.bat` (o `python run_sah_tool.py`). Necesita Python 3.10+ con tkinter.
@@ -56,6 +62,8 @@ Crea `patch\psNNNN.patch` y pone `PatchFileVersion=N` en `UpdateVersion.ini` (co
 **Aplicar parche** sirve para probarlo en un cliente: mezcla el parche, copia los sueltos y pone `CurrentVersion=N` en `Version.ini`.
 
 ## Shaiya Updater (ShaiyaUpdater.exe)
+![Screenshot 56](https://github.com/Lahrenheit/sah-unpacker/blob/main/shaiyaupdater.png)
+
 Updater propio para los jugadores: va en la **carpeta del cliente**, junto a `data.sah`.
 Al abrirlo lee `Version.ini`, consulta `UpdateVersion.ini` en el servidor, baja e instala los parches que faltan
 (`patch/psNNNN.patch`) y habilita **Jugar**, que abre `game.exe`. Si no hay conexión, avisa y deja jugar igual.
