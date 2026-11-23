@@ -78,6 +78,17 @@ Updater propio para los jugadores: va en la **carpeta del cliente**, junto a `da
 Al abrirlo lee `Version.ini`, consulta `UpdateVersion.ini` en el servidor, baja e instala los parches que faltan
 (`patch/psNNNN.patch`) y habilita **Jugar**, que abre `game.exe`. Si no hay conexión, avisa y deja jugar igual.
 
+Contenido UpdateVersion.ini (servidor)
+```
+[Version]
+PatchFileVersion=0
+```
+Contenido Version.ini (cliente)
+```
+[Version]
+CurrentVersion=0
+```
+
 **Configuración** (`ShaiyaUpdater.ini`, se crea solo la primera vez):
 ```
 [Updater]
