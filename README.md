@@ -6,7 +6,7 @@
 
 ![Screenshot 55](https://github.com/Lahrenheit/sah-unpacker/blob/main/sahunpacker.png)
 
-Editor de `data.sah` + `data.saf` de Shaiya (cliente clásico). Misma ventana que el VPK Unpacker Tool de Torrente Online.
+Editor de `data.sah` + `data.saf` de Shaiya (cliente clásico).
 Soporta `.saf` de más de 4 GB (offsets de 64 bits).
 
 
