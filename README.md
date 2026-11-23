@@ -43,6 +43,16 @@ Si el 4º campo de cada archivo es un CRC32 (se detecta al abrir) se recalcula a
 **Visor:** `.dds` (DXT1/3/5 y sin comprimir), `.tga`, `.bmp`, `.png`, `.gif`, `.jpg` (con Pillow) y textos (`.ini`, `.txt`, `.csv`...).
 
 ## Parches para el updater (Crear parche)
+Contenido UpdateVersion.ini (servidor)
+```
+[Version]
+PatchFileVersion=0
+```
+Contenido Version.ini (cliente)
+```
+[Version]
+CurrentVersion=0
+```
 Estructura que usa el Updater.exe clásico de Shaiya:
 ```
 servidor web (carpeta Shaiya)          cliente
