@@ -9,14 +9,16 @@ from tkinter import ttk, filedialog, messagebox
 
 from .. import APP_NAME, APP_VER, REPO_URL, i18n, progress
 from ..i18n import tr, LANGS
-from ..util import disp, human
-from ..archive import load_sah, flatten, rec_display, select_many
-from ..ops import (_run_safe, cmd_unpack, cmd_extract_items, cmd_pack, cmd_compact, cmd_restore,
+from ..util import human, disp
+from ..archive import load_sah, flatten, rec_display, select_many, path_str, ROOT_LABEL
+from ..ops import (_run_safe, cmd_fixformat, compact_in_place, waste_bytes, cmd_unpack, cmd_extract_items, cmd_pack, cmd_compact, cmd_restore,
                    has_backup, plan_add, modify_sah)
 from .winutil import open_url, set_app_icon
 from .navtree import NavTree
-from .viewer import Viewer, can_show
+from .viewer import Viewer, can_show, is_audio
+from .player import PlayerPanel
 from .patchdlg import PatchDialog
+from .model3d_view import ModelViewer, can_view_3d
 from ..patch import apply_patch, default_backup_dir
 
 TITLE = "%s %s" % (APP_NAME, APP_VER)
@@ -45,6 +47,8 @@ class App:
         # paneles: visor (derecha), arbol (izquierda) y principal (centro)
         self.viewer = Viewer(root, root, self.reg, self.on_select)
         self.viewer.pack(side="right", fill="y", padx=(0, 8), pady=8)
+        self.player = PlayerPanel(self.viewer.frame, root, self.reg)     # debajo del visor
+        self.player.pack(fill="x", pady=(8, 0))
         self.nav_frame = tk.Frame(root, width=NAV_W)
         self.nav_frame.pack(side="left", fill="y", padx=(8, 0), pady=8)
         self.nav_frame.pack_propagate(False)
@@ -111,6 +115,10 @@ class App:
         row3.pack(fill="x", padx=6, pady=2)
         self.mkbtn(row3, "btn_mkpatch", self.do_mkpatch, 14).pack(side="left")
         self.mkbtn(row3, "btn_applypatch", self.do_applypatch, 14).pack(side="left", padx=4)
+        self.mkbtn(row3, "btn_fixformat", self.do_fixformat, 14).pack(side="right", padx=2)
+        self.mkbtn(row3, "btn_sdata", self.do_sdata, 14).pack(side="left", padx=(16, 0))
+        self.mkbtn(row3, "btn_convert", self.do_convert, 15).pack(side="left", padx=4)
+        self.mkbtn(row3, "btn_3d", self.do_3d, 8).pack(side="left")
 
         bf = tk.Frame(left)
         bf.pack(fill="x", padx=8, pady=(4, 2))
@@ -133,6 +141,7 @@ class App:
         ys.pack(side="right", fill="y")
         t.pack(side="left", fill="both", expand=True)
         t.bind("<<TreeviewSelect>>", self.on_select)
+        t.bind("<Double-1>", self.on_double)
 
     def _build_bottom(self):
         left = self.left
@@ -324,14 +333,115 @@ class App:
         r = self.st["rows"].get(sel[0])
         if can_show(r):
             self.viewer.show(self.st["s"], r)
+        elif can_view_3d(r):
+            self.viewer.clear()
+            self.viewer._label(tr("m3d_dbl_hint"))
+        elif r is not None and r["type"] == 2 and r["name"].lower().endswith(b".sdata"):
+            self.viewer.clear()
+            try:
+                from ..imaging import read_entry
+                from ..sdata import seed
+                enc = seed.is_encrypted(read_entry(self.st["s"], r["obj"], 64))
+                self.viewer._label(tr("sd_sel_info", tr("sd_encrypted") if enc else tr("sd_plain")))
+            except Exception:  # noqa
+                pass
         else:
             self.viewer.clear()
+        if is_audio(r):
+            self.player.load(self.st["s"], r)
+
+    def on_double(self, _e=None):
+        """Doble clic: un sonido se reproduce, un .SData se abre en el editor."""
+        sel = self.tree.selection()
+        r = self.st["rows"].get(sel[0]) if sel else None
+        if r is not None and r["type"] == 2 and r["name"].lower().endswith(b".sdata"):
+            self.do_sdata()
+            return
+        if is_audio(r):
+            self.player.load(self.st["s"], r)
+            self.player.play()
+            return
+        if can_view_3d(r):
+            self.do_3d()
+
+    def do_3d(self, rec=None, select=None):
+        """Visor 3D del archivo elegido (.MON .3DC .3DO .ITM .MLT .SMOD .VANI .3DE .EFT)."""
+        title = tr("m3d_title")
+        if not self.need_sah(title):
+            return
+        if rec is None:
+            sel = self.tree.selection()
+            rec = self.st["rows"].get(sel[0]) if sel else None
+        if not can_view_3d(rec):
+            messagebox.showinfo(title, tr("m3d_pick"))
+            return
+        import importlib.util
+        if importlib.util.find_spec("numpy") is None:
+            messagebox.showerror(title, tr("m3d_numpy"))
+            return
+        self.root.config(cursor="watch")
+        self.root.update_idletasks()
+        try:
+            ModelViewer(self.root, self.st["s"], rec_display(rec), select)
+        except Exception as e:  # noqa
+            messagebox.showerror(title, "%s\n%s: %s" % (tr("m3d_cant"), type(e).__name__, e))
+        finally:
+            self.root.config(cursor="")
 
     def selected(self):
         return [self.st["rows"][i] for i in self.tree.selection()]
 
     # ------------------------------------------------------------ abrir
-    def cargar(self, path):
+    def cargar_patch(self, path):
+        """Un .patch se abre para ver/extraer: su update.sah/.saf normalizado va a una carpeta temporal."""
+        import shutil
+        import tempfile
+        from ..patchfmt import open_patch_as_sah, describe
+        old = self.st.get("patch_tmp")
+        if old:
+            shutil.rmtree(old, ignore_errors=True)
+        tmp = tempfile.mkdtemp(prefix="sahview_")
+        self.st["patch_tmp"] = tmp
+        try:
+            sah, loose, dels, issues = open_patch_as_sah(path, tmp)
+        except SystemExit as e:
+            messagebox.showerror(tr("btn_leer"), str(e))
+            return
+        except Exception as e:  # noqa
+            messagebox.showerror(tr("btn_leer"), "%s: %s" % (type(e).__name__, e))
+            return
+        if sah is None:
+            from ..archive import Sah, save_sah
+            sah = os.path.join(tmp, "update.sah")
+            open(os.path.join(tmp, "update.saf"), "wb").close()
+            e = Sah(sah)
+            e.root.name = b""
+            save_sah(e)
+        self.cargar(sah, patch=path)
+        info = tr("pv_info", os.path.basename(path), len(loose), len(dels))
+        extra = []
+        if loose:
+            extra.append(tr("pv_loose") + "\n  " + "\n  ".join(x.replace("/", "\\") for x in loose[:15]))
+        if dels:
+            extra.append("delete.lst:" + "\n  " + "\n  ".join(dels[:15]))
+        self.say(info)
+        if issues:
+            if messagebox.askyesno(tr("btn_leer"), tr("pv_fix_ask", os.path.basename(path), describe(issues))):
+                from ..patchfmt import fix_patch
+                self.run(fix_patch, path, on_done=lambda text: (self.report(tr("btn_leer"))(text), self.cargar_patch(path)))
+        elif extra:
+            messagebox.showinfo(os.path.basename(path), info + "\n\n" + "\n\n".join(extra))
+
+    def readonly(self, title):
+        if self.st.get("patch"):
+            messagebox.showinfo(title, tr("pv_readonly"))
+            return True
+        return False
+
+    def cargar(self, path, patch=None):
+        if patch is None and path.lower().endswith((".patch", ".zip")):
+            self.cargar_patch(path)
+            return
         root = self.root
         self.say(tr("loading"))
         root.config(cursor="watch")
@@ -349,7 +459,7 @@ class App:
             return
         recs = flatten(s)
         st = self.st
-        st.update(sah=path, s=s, recs=recs, rows={}, all=[])
+        st.update(sah=path, s=s, recs=recs, rows={}, all=[], patch=patch)
         nf = nd = outside = 0
         for i, r in enumerate(recs):
             if r["type"] == 2:
@@ -363,20 +473,31 @@ class App:
         self.populate()
         self.nav.build(recs)
         self.viewer.clear()
+        self.player.unload()
         self.v_files.config(text=str(nf))
         self.v_dirs.config(text=str(nd))
         self.v_total.config(text=str(len(recs)))
         self.v_extr.config(text="0")
         self.bar["value"] = 0
-        root.title("%s - %s%s" % (TITLE, os.path.basename(path), tr("patched") if has_backup(path) else ""))
+        if patch:
+            root.title("%s - %s  %s" % (TITLE, os.path.basename(patch), tr("pv_title")))
+        else:
+            root.title("%s - %s%s" % (TITLE, os.path.basename(path), tr("patched") if has_backup(path) else ""))
         root.config(cursor="")
         self.say(tr("loaded", path, human(saf_size)))
         if outside:
             messagebox.showwarning(tr("btn_leer"), tr("c_outside", outside))
+        issues = s.format_issues()
+        if issues and not patch and not self.st.get("fmt_asked_" + path):
+            self.st["fmt_asked_" + path] = True
+            msg = "\n".join("- " + tr(k, v) for k, v in issues)
+            if messagebox.askyesno(tr("btn_fixformat"), tr("fmt_ask", msg)):
+                self.run(cmd_fixformat, path, on_done=self.after_edit(tr("btn_fixformat")))
 
     def do_leer(self):
         v = filedialog.askopenfilename(title=tr("pick_sah"),
-                                       filetypes=[("Shaiya SAH", "*.sah"), (tr("ft_all"), "*.*")])
+                                       filetypes=[("Shaiya SAH / patch", "*.sah *.patch"), ("Shaiya SAH", "*.sah"),
+                                                  (tr("ft_patch"), "*.patch"), (tr("ft_all"), "*.*")])
         if v:
             self.cargar(v)
 
@@ -442,6 +563,14 @@ class App:
         title = tr("btn_compact")
         if not self.need_sah(title):
             return
+        if self.readonly(title):
+            return
+        q = messagebox.askyesnocancel(title, tr("cmp_where", human(waste_bytes(self.st["s"]))))
+        if q is None:
+            return
+        if q:
+            self.run(compact_in_place, self.st["sah"], on_done=self.after_edit(title))
+            return
         base = os.path.splitext(os.path.basename(self.st["sah"]))[0]
         o = filedialog.asksaveasfilename(title=tr("cmp_save"), defaultextension=".sah",
                                          initialfile=base + "_compacto.sah", initialdir=self._initdir(),
@@ -457,6 +586,8 @@ class App:
         title = tr("btn_restore")
         if not self.need_sah(title):
             return
+        if self.readonly(title):
+            return
         if not has_backup(self.st["sah"]):
             messagebox.showinfo(title, tr("e_nobak"))
             return
@@ -467,6 +598,8 @@ class App:
     def do_replace(self):
         title = tr("btn_replace")
         if not self.need_sah(title):
+            return
+        if self.readonly(title):
             return
         chosen = self.selected()
         if not chosen:
@@ -493,13 +626,15 @@ class App:
         title = tr("btn_add")
         if not self.need_sah(title):
             return
+        if self.readonly(title):
+            return
         chosen = self.selected()
         if not chosen:
             messagebox.showinfo(title, tr("add_need_dir"))
             return
         r = chosen[0]
         target = r["obj"].parts() if r["type"] == 1 else r["obj"].parent.parts()
-        dest = disp(b"\\".join(target))
+        dest = path_str(target) or ROOT_LABEL
         q = messagebox.askyesnocancel(title, tr("add_ask", dest))
         if q is None:
             return
@@ -518,7 +653,7 @@ class App:
             messagebox.showerror(title, str(e))
             return
         if conf:
-            lista = "\n".join("  " + disp(b"\\".join(c["parts"] + (c["name"],))) for c in conf[:10])
+            lista = "\n".join("  " + path_str(c["parts"] + (c["name"],)) for c in conf[:10])
             if len(conf) > 10:
                 lista += "\n  ..."
             a = messagebox.askyesnocancel(tr("btn_replace"), tr("add_conflict", len(conf), lista))
@@ -535,6 +670,8 @@ class App:
     def do_delete(self):
         title = tr("btn_delete")
         if not self.need_sah(title):
+            return
+        if self.readonly(title):
             return
         chosen = self.selected()
         if not chosen:
@@ -554,6 +691,40 @@ class App:
         remove = [("f" if r["type"] == 2 else "d", r["obj"].parent.parts(), r["obj"].name) for r in chosen]
         self.run(modify_sah, self.st["sah"], remove, (), on_done=self.after_edit(title))
 
+    def do_sdata(self):
+        """Abre el .SData seleccionado en el editor de tablas."""
+        title = tr("sd_title")
+        if not self.need_sah(title):
+            return
+        chosen = self.selected()
+        if len(chosen) != 1 or chosen[0]["type"] != 2 or not chosen[0]["name"].lower().endswith(b".sdata"):
+            messagebox.showinfo(title, tr("sd_pick"))
+            return
+        e = chosen[0]["obj"]
+        from ..imaging import read_entry
+        from .sdata_editor import SDataEditor, save_into_sah
+        try:
+            raw = read_entry(self.st["s"], e, 1 << 30)
+            SDataEditor(self.root, disp(e.name), raw, lambda data: save_into_sah(self, e, data), self.st["s"])
+        except Exception as ex:  # noqa
+            messagebox.showerror(title, "%s: %s" % (type(ex).__name__, ex))
+
+    def do_convert(self):
+        """Convertidor de SData por lotes (disco o data.sah abierto)."""
+        from .convertdlg import ConvertDialog
+        from .sdata_editor import save_many_into_sah
+        s = self.st["s"]
+        ConvertDialog(self.root, s, (lambda items: save_many_into_sah(self, items, tr("cv_title"))) if s else None,
+                      os.path.dirname(os.path.abspath(self.st["sah"])) + os.sep + "sdata_convertidos" if s else None)
+
+    def do_fixformat(self):
+        title = tr("btn_fixformat")
+        if not self.need_sah(title):
+            return
+        if self.readonly(title):
+            return
+        self.run(cmd_fixformat, self.st["sah"], on_done=self.after_edit(title))
+
     # ------------------------------------------------------------ parches
     def do_mkpatch(self):
         title = tr("btn_mkpatch")
@@ -567,6 +738,8 @@ class App:
     def do_applypatch(self):
         title = tr("btn_applypatch")
         if not self.need_sah(title):
+            return
+        if self.readonly(title):
             return
         f = filedialog.askopenfilename(title=tr("ap_pick"),
                                        filetypes=[(tr("ft_patch"), "*.patch"), ("Zip", "*.zip"),

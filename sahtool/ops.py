@@ -10,11 +10,10 @@ Como se edita (igual que los parches oficiales de Shaiya):
 """
 import os
 import shutil
-import zlib
 from .i18n import tr
-from .util import COPY_BUF, human, disp, fs_to_raw
+from .util import COPY_BUF, human, fs_to_raw
 from .progress import Progress
-from .archive import (Entry, Folder, Sah, saf_of, load_sah, save_sah, crc_sample,
+from .archive import (Entry, Folder, Sah, saf_of, load_sah, save_sah, path_str,
                       select_items)
 
 
@@ -39,7 +38,7 @@ def copy_range(fi, fo, size, pr, label):
 
 
 def cmd_list(sah_path, filt=None):
-    s = load_sah(sah_path, detect_crc=False)
+    s = load_sah(sah_path)
     nf = 0
     tot = 0
     for e in s.root.walk_files():
@@ -80,14 +79,14 @@ def extract_items(s, items, outdir):
 
 
 def cmd_unpack(sah_path, outdir):
-    s = load_sah(sah_path, detect_crc=False)
+    s = load_sah(sah_path)
     root = dict(type=1, obj=s.root, name=s.root.name, dir=b"")
     n = extract_items(s, select_items(root), outdir)
     print(tr("be_unpacked", n, outdir))
 
 
 def cmd_extract_items(sah_path, items, outdir, s=None):
-    s = s or load_sah(sah_path, detect_crc=False)
+    s = s or load_sah(sah_path)
     n = extract_items(s, items, outdir)
     print(tr("be_extracted", n, outdir))
 
@@ -150,13 +149,18 @@ def plan_add(s, target_parts, files=(), folder=None):
     return adds, conflicts
 
 
-def modify_sah(sah_path, remove=(), adds=()):
+def modify_sah(sah_path, remove=(), adds=(), backup=True, in_place=False):
     """remove = [('f'|'d', parts_de_la_carpeta, nombre)]; adds = lista de plan_add.
-    Los datos nuevos se agregan al final del .saf; el .sah se reescribe."""
+    Los datos nuevos se agregan al final del .saf; el .sah se reescribe (formato estandar).
+    backup=False no crea data.sah.bak (lo usa el updater de los jugadores).
+    in_place=True: un archivo reemplazado que entra en el lugar del viejo se escribe ahi (menos espacio
+    sobrante; lo usa el updater). Con Restaurar activo no se usa, porque pisaria el original."""
     s = load_sah(sah_path)
     saf = s.saf
-    backup_once(sah_path)
+    if backup:
+        backup_once(sah_path)
     n_del = 0
+    emptied = []
     for kind, parts, name in remove:
         f = s.folder_by_parts(parts)
         if f is None:
@@ -166,11 +170,16 @@ def modify_sah(sah_path, remove=(), adds=()):
             if e is not None:
                 f.files.remove(e)
                 n_del += 1
+                emptied.append(f)
         else:
             sub = f.find_folder(name)
             if sub is not None:
                 n_del += sub.count()[0]
                 f.folders.remove(sub)
+    for f in emptied:                        # carpetas que quedaron vacias por un borrado
+        while f is not None and f.parent is not None and not f.files and not f.folders:
+            f.parent.folders.remove(f)
+            f = f.parent
     files = [a for a in adds if a["kind"] == "f"]
     pr = Progress(sum(os.path.getsize(a["src"]) for a in files), len(files))
     n_new = n_rep = 0
@@ -183,26 +192,27 @@ def modify_sah(sah_path, remove=(), adds=()):
             if a["kind"] == "d":
                 f.sub(a["name"])
                 continue
+            label = path_str(a["parts"] + (a["name"],))
+            old = f.find_file(a["name"])
+            if in_place and not backup and old is not None and os.path.getsize(a["src"]) <= old.size:
+                out.seek(old.offset)
+            else:
+                out.seek(0, 2)
             off = out.tell()
-            crc = 0
-            label = disp(b"\\".join(a["parts"] + (a["name"],)))
             with open(a["src"], "rb") as fi:
                 while True:
                     c = fi.read(COPY_BUF)
                     if not c:
                         break
                     out.write(c)
-                    crc = zlib.crc32(c, crc)
                     pr.add(len(c), label)
             size = out.tell() - off
             e = f.find_file(a["name"])
             if e is None:
-                f.files.append(Entry(a["name"], off, size, crc if s.crc else 0, f))
+                f.files.append(Entry(a["name"], off, size, 0, f))
                 n_new += 1
             else:
                 e.offset, e.size = off, size
-                if s.crc:
-                    e.extra = crc
                 n_rep += 1
             pr.file_done()
     pr.finish()
@@ -211,10 +221,8 @@ def modify_sah(sah_path, remove=(), adds=()):
 
 
 def cmd_add(sah_path, internal_dir, paths):
-    s = load_sah(sah_path, detect_crc=False)
-    parts = tuple(fs_to_raw(p) for p in internal_dir.replace("/", "\\").strip("\\").split("\\") if p)
-    if s.folder_by_parts(parts) is None and not (parts and parts[0].upper() == s.root.name.upper()):
-        parts = (s.root.name,) + parts
+    s = load_sah(sah_path)
+    parts = internal_parts(s, internal_dir)
     adds = []
     for p in paths:
         if os.path.isdir(p):
@@ -224,9 +232,18 @@ def cmd_add(sah_path, internal_dir, paths):
     modify_sah(sah_path, (), adds)
 
 
+def internal_parts(s, internal_dir):
+    """'item' o 'data\\item' -> (b'', b'item'). 'data\\' al principio se ignora si la raiz no tiene
+    una carpeta data (convencion vieja de esta herramienta)."""
+    parts = [fs_to_raw(p) for p in internal_dir.replace("/", "\\").strip("\\").split("\\") if p]
+    if parts and parts[0].lower() == b"data" and s.root.find_folder(b"data") is None:
+        parts = parts[1:]
+    return (b"",) + tuple(parts)
+
+
 def _pack_tree(src):
     """Carpeta en disco -> arbol Folder con la ruta real en cada Entry (en .offset temporal)."""
-    root = Folder(fs_to_raw(os.path.basename(os.path.normpath(src))) or b"data")
+    root = Folder(b"")                    # formato estandar: raiz sin nombre
     order = []
 
     def walk(path, f):
@@ -239,6 +256,25 @@ def _pack_tree(src):
                 walk(e.path, f.sub(fs_to_raw(e.name)))
     walk(src, root)
     return root, order
+
+
+def cmd_fixformat(sah_path):
+    """Pasa el .sah al formato estandar (raiz sin nombre, version 0). Solo reescribe el .sah:
+    los offsets no cambian, el .saf no se toca. Deja copia en data.sah.fmtbak."""
+    s = load_sah(sah_path)
+    if not report_format(s):
+        return False
+    bak = sah_path + ".fmtbak"
+    if not os.path.exists(bak):
+        shutil.copy2(sah_path, bak)
+        print(tr("be_backup", bak))
+    save_sah(s)
+    if os.path.exists(sah_path + ".bak"):            # el .bak de los parches tambien
+        b = load_sah(sah_path + ".bak")
+        if b.format_issues():
+            save_sah(b, sah_path + ".bak")
+    print(tr("fmt_fixed", sah_path))
+    return True
 
 
 def cmd_pack(src, out_sah):
@@ -255,17 +291,15 @@ def cmd_pack(src, out_sah):
     with open(out_saf + ".tmp", "wb") as o:
         for f, name, p in order:
             off = o.tell()
-            crc = 0
-            label = disp(b"\\".join(f.parts() + (name,)))
+            label = path_str(f.parts() + (name,))
             with open(p, "rb") as fi:
                 while True:
                     c = fi.read(COPY_BUF)
                     if not c:
                         break
                     o.write(c)
-                    crc = zlib.crc32(c, crc)
                     pr.add(len(c), label)
-            f.files.append(Entry(name, off, o.tell() - off, crc, f))
+            f.files.append(Entry(name, off, o.tell() - off, 0, f))
             pr.file_done()
     os.replace(out_saf + ".tmp", out_saf)
     s = Sah(out_sah, 0, root)
@@ -304,10 +338,106 @@ def cmd_compact(sah_path, out_sah):
     print(tr("be_compacted", out_sah, human(os.path.getsize(out_saf)), human(end)))
 
 
+def waste_bytes(s):
+    """Espacio del .saf que no usa ningun archivo del indice (restos de parches y eliminados)."""
+    used = sum(e.size for e in s.root.walk_files())
+    return max(0, os.path.getsize(s.saf) - used)
+
+
+def _finish_swap(sah_path, saf):
+    """Termina (o deshace) un compactado en el lugar que se corto a la mitad. Ver compact_in_place."""
+    prev_sah, prev_saf = sah_path + ".prev", saf + ".prev"
+    tmp_sah, tmp_saf = sah_path + ".ctmp", saf + ".ctmp"
+    if not (os.path.exists(prev_sah) or os.path.exists(prev_saf)):
+        for t in (tmp_sah, tmp_saf):           # nunca se llego a cambiar nada: basura
+            if os.path.exists(t):
+                os.remove(t)
+        return
+    if os.path.exists(tmp_sah) and os.path.exists(tmp_saf):
+        # se corto en medio del cambio de nombres y los nuevos estan completos: terminarlo
+        for t, real in ((tmp_saf, saf), (tmp_sah, sah_path)):
+            if os.path.exists(real) and not os.path.exists(real + ".prev"):
+                os.replace(real, real + ".prev")
+            os.replace(t, real)
+    elif not (os.path.exists(sah_path) and os.path.exists(saf)):
+        for prev, real in ((prev_sah, sah_path), (prev_saf, saf)):   # volver a los anteriores
+            if os.path.exists(prev):
+                os.replace(prev, real)
+        for t in (tmp_sah, tmp_saf):
+            if os.path.exists(t):
+                os.remove(t)
+        return
+    for p in (prev_sah, prev_saf):
+        if os.path.exists(p):
+            os.remove(p)
+
+
+def compact_in_place(sah_path, min_waste=0):
+    """Compacta data.sah/data.saf en el mismo lugar. Escribe data.saf.ctmp y data.sah.ctmp completos,
+    despues cambia los nombres (los viejos pasan a .prev un instante) y borra los viejos. Si se corta
+    en el medio, la proxima vez _finish_swap lo termina o lo deshace. Hace falta espacio libre para un
+    .saf nuevo. Devuelve los bytes liberados (0 si no hizo falta o no habia espacio)."""
+    s = load_sah(sah_path)
+    saf = s.saf
+    _finish_swap(sah_path, saf)
+    waste = waste_bytes(s)
+    if waste <= 0 or waste < min_waste:
+        print(tr("cmp_nothing", human(waste)))
+        return 0
+    files = sorted(s.root.walk_files(), key=lambda e: e.offset)        # lectura secuencial
+    need = sum(e.size for e in files)
+    free = shutil.disk_usage(os.path.dirname(os.path.abspath(saf))).free
+    if free < need + (64 << 20):
+        print(tr("cmp_nospace", human(need), human(free)))
+        return 0
+    end = os.path.getsize(saf)
+    bad = [e for e in files if e.offset + e.size > end]
+    if bad:
+        raise SystemExit(tr("e_range", s.entry_path(bad[0])))
+    tmp_saf, tmp_sah = saf + ".ctmp", sah_path + ".ctmp"
+    pr = Progress(need, len(files))
+    try:
+        with open(saf, "rb") as fi, open(tmp_saf, "wb") as o:
+            for e in files:
+                off = o.tell()
+                fi.seek(e.offset)
+                copy_range(fi, o, e.size, pr, tr("cmp_label", s.entry_path(e)))
+                e.offset = off
+                pr.file_done()
+            o.flush()
+            os.fsync(o.fileno())
+        save_sah(s, tmp_sah)
+    except BaseException:
+        for t in (tmp_saf, tmp_sah):
+            if os.path.exists(t):
+                os.remove(t)
+        raise
+    os.replace(saf, saf + ".prev")
+    os.replace(sah_path, sah_path + ".prev")
+    os.replace(tmp_saf, saf)
+    os.replace(tmp_sah, sah_path)
+    os.remove(saf + ".prev")
+    os.remove(sah_path + ".prev")
+    for p in (sah_path + ".bak", sah_path + ".safsize"):   # Restaurar ya no seria valido
+        if os.path.exists(p):
+            os.remove(p)
+    pr.finish()
+    print(tr("be_compacted_inplace", human(waste), human(os.path.getsize(saf))))
+    return waste
+
+
+def report_format(s):
+    issues = s.format_issues()
+    if not issues:
+        print(tr("fmt_ok"))
+    for key, val in issues:
+        print(tr(key, val))
+    return issues
+
+
 def cmd_check(sah_path):
-    s = load_sah(sah_path, detect_crc=False)
-    ok, tot = crc_sample(s, 200)
-    print(tr("be_crc", ok, tot))
+    s = load_sah(sah_path)
+    report_format(s)
     end = os.path.getsize(s.saf)
     bad = sum(1 for e in s.root.walk_files() if e.offset + e.size > end)
     if bad:

@@ -9,6 +9,14 @@
             u32 cantidad de subcarpetas; cada una con esta misma estructura
         8 bytes en cero
   .saf  datos de los archivos uno detras de otro, sin comprimir (offsets de 64 bits).
+
+Formato estandar (el del cliente original, Parsec, shStudio y SAH-Editor):
+  * la carpeta raiz NO tiene nombre (u32 1 + "\\0"). Las herramientas arman las rutas
+    incluyendo el nombre de la raiz: con raiz "Data" el editor busca Item\\Item.SData y
+    encuentra Data\\Item\\Item.SData -> "no abre los SData". El juego no lo usa.
+  * el 4o campo de cada archivo es una "version" y vale 0.
+Al leer se toma la raiz siempre sin nombre (se recuerda la original en Sah.orig_root) y al
+guardar se escribe siempre en formato estandar.
 """
 import os
 import sys
@@ -79,14 +87,24 @@ class Sah:
         self.path = path
         self.unk = unk
         self.root = root or Folder(b"data")
-        self.crc = False
+        self.orig_root = self.root.name     # nombre que tenia la raiz en el archivo
+        self.versions = 0                   # archivos con el campo version distinto de 0 al leer
 
     @property
     def saf(self):
         return saf_of(self.path)
 
     def entry_path(self, e):
-        return "\\".join(disp(x) for x in e.parent.parts() + (e.name,))
+        return path_str(e.parent.parts() + (e.name,))
+
+    def format_issues(self):
+        """Diferencias con el formato estandar encontradas al leer (lista vacia = todo bien)."""
+        out = []
+        if self.orig_root:
+            out.append(("fmt_root", disp(self.orig_root)))
+        if self.versions:
+            out.append(("fmt_version", self.versions))
+        return out
 
     def folder_by_parts(self, parts, create=False):
         """parts incluye la raiz (p.ej. (b'data', b'item'))."""
@@ -111,7 +129,7 @@ def saf_of(sah_path):
     raise SystemExit(tr("e_nosaf", sah_path))
 
 
-def load_sah(path, detect_crc=True):
+def load_sah(path):
     with open(path, "rb") as fh:
         d = fh.read()
     if d[:3] != b"SAH":
@@ -143,21 +161,19 @@ def load_sah(path, detect_crc=True):
             return f
 
         s = Sah(path, unk, folder(None))
+        s.orig_root = s.root.name
+        s.root.name = b""                                   # raiz estandar: sin nombre
+        s.versions = sum(1 for e in s.root.walk_files() if e.extra)
     except (struct.error, RecursionError):
         raise SystemExit(tr("e_trunc"))
     n = s.root.count()[0]
     if n != total:
         print(tr("c_warn_hdr", total, n), file=sys.stderr)
-    if detect_crc:
-        try:
-            ok, tot = crc_sample(s)
-            s.crc = tot > 0 and ok >= tot * 0.9
-        except SystemExit:
-            pass
     return s
 
 
 def save_sah(s, path=None):
+    """Escribe el .sah SIEMPRE en formato estandar: raiz sin nombre y version 0."""
     path = path or s.path
     out = bytearray()
 
@@ -167,11 +183,11 @@ def save_sah(s, path=None):
         out.extend(b)
 
     def folder(f):
-        name(f.name)
+        name(f.name if f.parent is not None else b"")
         out.extend(struct.pack("<I", len(f.files)))
         for e in f.files:
             name(e.name)
-            out.extend(struct.pack("<QII", e.offset, e.size, e.extra))
+            out.extend(struct.pack("<QII", e.offset, e.size, 0))
         out.extend(struct.pack("<I", len(f.folders)))
         for sub in f.folders:
             folder(sub)
@@ -198,15 +214,20 @@ def crc_sample(s, count=40):
     return ok, len(ents)
 
 
+def path_str(parts, sep="\\"):
+    """Ruta visible sin la raiz vacia: (b'', b'Item', b'Item.SData') -> Item\\Item.SData."""
+    return sep.join(disp(p) for p in parts if p)
+
+
 def flatten(s):
     """Lista de registros (como la tabla del VPK): carpetas y archivos en orden del indice."""
     recs = []
 
     def walk(f):
         recs.append(dict(type=1, obj=f, name=f.name,
-                         dir=b"".join(p + b"\\" for p in (f.parent.parts() if f.parent else ())),
+                         dir=b"".join(p + b"\\" for p in (f.parent.parts() if f.parent else ()) if p),
                          size=0, off=0))
-        here = b"".join(p + b"\\" for p in f.parts())
+        here = b"".join(p + b"\\" for p in f.parts() if p)
         for e in f.files:
             recs.append(dict(type=2, obj=e, name=e.name, dir=here, size=e.size, off=e.offset))
         for sub in f.folders:
@@ -215,7 +236,12 @@ def flatten(s):
     return recs
 
 
+ROOT_LABEL = "\\"      # como se muestra la raiz (no tiene nombre)
+
+
 def rec_display(r):
+    if r["type"] == 1 and r["obj"].parent is None:
+        return ROOT_LABEL
     return disp(r["dir"] + r["name"])
 
 
@@ -255,8 +281,12 @@ def select_many(chosen):
 
 def find_rec(s, internal):
     want = internal.replace("/", "\\").strip("\\").lower()
+    alts = {want}
+    if want.startswith("data\\"):                 # rutas viejas "data\\item\\..."
+        alts.add(want[5:])
+    if want in ("", "data"):
+        alts.add(ROOT_LABEL)
     for r in flatten(s):
-        p = rec_display(r).lower()
-        if p == want or p.split("\\", 1)[-1] == want:
+        if rec_display(r).lower() in alts:
             return r
     return None

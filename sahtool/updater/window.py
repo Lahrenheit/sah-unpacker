@@ -356,9 +356,18 @@ class UpdaterWindow(core.Events):
                 raise SystemExit(("upd_badini",))
             self._ui(self.set_ver, lambda: tr("upd_versions", cur, srv))
             final = core.run_update(cfg, self, cur, srv)
+            if cfg.get("_restart"):
+                self.status("upd_self_restart")
+                if core.replace_self(cfg, cfg["_restart"]):
+                    self._ui(self.close)
+                    return
             self._ui(self.set_ver, lambda: tr("upd_versions", final, srv))
             key = "upd_uptodate" if final == cur else "upd_done"
-            self._ui(self._finish, lambda: tr(key, final), False)
+            freed = cfg.get("_freed") or 0
+            if freed:
+                self._ui(self._finish, lambda: tr(key, final) + "  " + tr("upd_freed", core._h(freed)), False)
+            else:
+                self._ui(self._finish, lambda: tr(key, final), False)
         except (urllib.error.URLError, OSError, ValueError) as e:
             reason = str(getattr(e, "reason", None) or e)
             if isinstance(e, (urllib.error.URLError, ConnectionError, TimeoutError)):
@@ -427,5 +436,9 @@ class UpdaterWindow(core.Events):
 
 def main():
     folder = core.client_dir()
+    if "--after-self-update" in sys.argv:          # el viejo todavia se esta cerrando
+        import time
+        time.sleep(1.0)
+    core.cleanup_old(folder)
     cfg = core.load_config(folder)
     UpdaterWindow(cfg).mainloop()

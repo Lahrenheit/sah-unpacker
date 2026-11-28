@@ -75,7 +75,7 @@ class NavTree:
                        key=lambda i: (recs[int(i)]["type"] != 1, recs[int(i)]["name"].upper()))
         for i in items:
             r = recs[int(i)]
-            t.insert(par, "end", iid=i, open=False, text=disp(r["name"]),
+            t.insert(par, "end", iid=i, open=False, text=disp(r["name"]) or "\\",
                      image=self.icons["dir" if r["type"] == 1 else "file"])
             if r["type"] == 1 and self.kids.get(i):
                 t.insert(i, "end", iid=i + "_", text="...")       # marcador: tiene contenido

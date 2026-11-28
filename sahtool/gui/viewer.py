@@ -8,13 +8,19 @@ import tkinter as tk
 from ..i18n import tr
 from ..util import disp, human
 from ..imaging import IMG_EXT, TXT_EXT, image_preview, rgba_to_png, text_preview, read_entry
+from ..audio import AUDIO_EXT, wav_info, waveform_png, fmt_time
 
-BOX = 440
+BOX = 400
 
 
 def can_show(rec):
     return rec is not None and rec["type"] == 2 and \
-        os.path.splitext(disp(rec["name"]).lower())[1] in IMG_EXT + TXT_EXT
+        os.path.splitext(disp(rec["name"]).lower())[1] in IMG_EXT + TXT_EXT + AUDIO_EXT
+
+
+def is_audio(rec):
+    return rec is not None and rec["type"] == 2 and \
+        os.path.splitext(disp(rec["name"]).lower())[1] in AUDIO_EXT
 
 
 def _load(s, e, name, ign):
@@ -23,6 +29,16 @@ def _load(s, e, name, ign):
     data = read_entry(s, e, 256 * 1024 if ext in TXT_EXT else 64 << 20)
     if ext in TXT_EXT:
         return "text", text_preview(data), "%s  (%s)" % (name, human(e.size))
+    if ext in AUDIO_EXT:
+        info = wav_info(data)
+        desc = "%s  (%s)" % (name, human(e.size))
+        if info:
+            desc += "    %s, %d Hz, %d bits, %d canal(es), %s" % (
+                info["codec"], info["rate"], info["bits"], info["channels"], fmt_time(info["seconds"]))
+        png = waveform_png(data, BOX, 200)
+        if png is None:
+            raise ValueError(desc)
+        return "png", png, desc
     if ext in (".png", ".gif"):
         return "tk", data, "%s  (%s)" % (name, human(e.size))
     if ext in (".jpg", ".jpeg"):

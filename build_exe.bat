@@ -42,15 +42,16 @@ if errorlevel 1 (
 )
 
 rem --- dependencias de compilacion
-%PY% -m pip install --upgrade pyinstaller
+%PY% -m pip install --upgrade pyinstaller numpy
 if errorlevel 1 (
     echo.
-    echo pip fallo ^(ver el mensaje de arriba^). Hace falta pyinstaller para crear el .exe.
+    echo pip fallo ^(ver el mensaje de arriba^). Hacen falta pyinstaller y numpy para crear el .exe.
     pause
     exit /b 1
 )
-rem Pillow es opcional: solo para ver .jpg en el visor
+rem Opcionales: Pillow (ver .jpg en el visor) y pyodbc (ejecutar el SQL directo en el SQL Server)
 %PY% -m pip install pillow >nul 2>&1
+%PY% -m pip install pyodbc >nul 2>&1
 
 rem --- 1) SAH_Unpacker_Tool.exe  (icono: primer .ico de la carpeta icon)
 set ICON_ARG=
@@ -66,6 +67,8 @@ if exist build rmdir /s /q build
 %PY% -m PyInstaller --noconfirm --clean --onefile --windowed --name %NAME% ^
     !ICON_ARG! !DATA_ARG! ^
     --hidden-import sahtool.language.es --hidden-import sahtool.language.pt --hidden-import sahtool.language.en ^
+    --collect-submodules sahtool ^
+    --hidden-import numpy --hidden-import pyodbc --add-data "licenses;licenses" ^
     run_sah_tool.py
 if errorlevel 1 goto :fail
 
@@ -82,6 +85,7 @@ if exist updater_skin\ set "UDATA_ARG=--add-data "updater_skin;updater_skin""
 %PY% -m PyInstaller --noconfirm --clean --onefile --windowed --uac-admin --name ShaiyaUpdater ^
     !UICON_ARG! !UDATA_ARG! ^
     --hidden-import sahtool.language.es --hidden-import sahtool.language.pt --hidden-import sahtool.language.en ^
+    --hidden-import sahtool.patchfmt --exclude-module numpy ^
     run_updater.py
 if errorlevel 1 goto :fail
 if exist %NAME%.spec del /q %NAME%.spec

@@ -6,7 +6,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 
 from ..i18n import tr
-from ..patch import (next_patch_number, patch_name, changes_since_backup, publish, create_patch,
+from ..patch import (next_patch_number, patch_name, changes_since_backup, publish, create_patch, publish_updater,
                      find_backup_parts, BACKUP_DIR)
 from ..ops import has_backup
 
@@ -84,16 +84,24 @@ class PatchDialog:
         self.loose_dir = tk.StringVar()
         tk.Entry(w, textvariable=self.loose_dir, width=70).grid(row=8, column=0, columnspan=2, padx=10, sticky="we")
         tk.Button(w, text="...", width=3, command=lambda: self.pick_dir(self.loose_dir)).grid(row=8, column=2, padx=(0, 10))
+        tk.Label(w, text=tr("dlg_src_delete")).grid(row=9, column=0, columnspan=3, **pad)
+        self.del_lst = tk.StringVar()
+        tk.Entry(w, textvariable=self.del_lst, width=70).grid(row=10, column=0, columnspan=2, padx=10, sticky="we")
+        tk.Button(w, text="...", width=3, command=self.pick_lst).grid(row=10, column=2, padx=(0, 10))
+        tk.Label(w, text=tr("dlg_src_updater")).grid(row=11, column=0, columnspan=3, **pad)
+        self.upd_exe = tk.StringVar()
+        tk.Entry(w, textvariable=self.upd_exe, width=70).grid(row=12, column=0, columnspan=2, padx=10, sticky="we")
+        tk.Button(w, text="...", width=3, command=self.pick_exe).grid(row=12, column=2, padx=(0, 10))
 
         bk = tk.Button(w, text="\u21b6 " + tr("dlg_from_backup"), command=self.pick_backup)
         bk.grid(row=3, column=1, columnspan=2, padx=10, pady=(12, 0), sticky="e")
         self.do_ini = tk.BooleanVar(value=True)
         tk.Checkbutton(w, text=tr("dlg_ini"), variable=self.do_ini, anchor="w").grid(
-            row=9, column=0, columnspan=3, padx=10, pady=(10, 0), sticky="w")
+            row=13, column=0, columnspan=3, padx=10, pady=(10, 0), sticky="w")
         tk.Label(w, text=tr("dlg_hint"), justify="left", bg="#ffffc0", relief="groove", bd=2,
-                 font=("Courier New", 8)).grid(row=10, column=0, columnspan=3, padx=10, pady=(8, 0), sticky="we")
+                 font=("Courier New", 8)).grid(row=14, column=0, columnspan=3, padx=10, pady=(8, 0), sticky="we")
         btns = tk.Frame(w)
-        btns.grid(row=11, column=0, columnspan=3, pady=10)
+        btns.grid(row=15, column=0, columnspan=3, pady=10)
         tk.Button(btns, text=tr("dlg_create"), width=12, font=("MS Sans Serif", 9, "bold"),
                   command=self.create).pack(side="left", padx=6)
         tk.Button(btns, text=tr("dlg_cancel"), width=12, command=w.destroy).pack(side="left", padx=6)
@@ -113,6 +121,16 @@ class PatchDialog:
         if d:
             var.set(d)
 
+    def pick_lst(self):
+        p = filedialog.askopenfilename(parent=self.win, filetypes=[("delete.lst", "*.lst *.txt"), (tr("ft_all"), "*.*")])
+        if p:
+            self.del_lst.set(p)
+
+    def pick_exe(self):
+        p = filedialog.askopenfilename(parent=self.win, filetypes=[("ShaiyaUpdater.exe", "*.exe"), (tr("ft_all"), "*.*")])
+        if p:
+            self.upd_exe.set(p)
+
     def pick_backup(self):
         """Carga una copia hecha al aplicar un parche: data\\ y sueltos\\ -> parche que revierte."""
         start = os.path.join(os.path.dirname(os.path.abspath(self.sah)), BACKUP_DIR) if self.sah else None
@@ -120,12 +138,13 @@ class PatchDialog:
                                     initialdir=start if start and os.path.isdir(start) else None)
         if not d:
             return
-        data, loose = find_backup_parts(d)
-        if not data and not loose:
+        data, loose, lst = find_backup_parts(d)
+        if not data and not loose and not lst:
             messagebox.showinfo(tr("dlg_title"), tr("dlg_backup_bad"), parent=self.win)
             return
         self.data_dir.set(data or "")
         self.loose_dir.set(loose or "")
+        self.del_lst.set(lst or "")
         self.use_changes.set(False)            # el parche de reversion lleva solo la copia
 
     def suggest_number(self):
@@ -150,8 +169,16 @@ class PatchDialog:
             return
         kw = dict(data_dir=self.data_dir.get().strip() or None,
                   changes_sah=self.sah if self.use_changes.get() else None,
-                  loose_dir=self.loose_dir.get().strip() or None)
+                  loose_dir=self.loose_dir.get().strip() or None,
+                  delete=self.del_lst.get().strip() or None)
+        upd = self.upd_exe.get().strip()
         if not any(kw.values()):
+            if upd:                                    # solo el updater nuevo, sin parche
+                _save_cfg({"server": srv})
+                self.win.grab_release()
+                self.win.destroy()
+                self.on_run(publish_updater, srv, upd)
+                return
             messagebox.showinfo(tr("dlg_title"), tr("dlg_need_src"), parent=self.win)
             return
         try:
@@ -165,14 +192,18 @@ class PatchDialog:
         self.win.grab_release()
         self.win.destroy()
         if self.do_ini.get():
-            self.on_run(_publish, srv, n, kw)
+            self.on_run(_publish, srv, n, kw, upd)
         else:
-            self.on_run(_create, out, kw)
+            self.on_run(_create, out, kw, srv, upd)
 
 
-def _publish(srv, n, kw):
+def _publish(srv, n, kw, upd=None):
     publish(srv, n, **kw)
+    if upd:
+        publish_updater(srv, upd)
 
 
-def _create(out, kw):
+def _create(out, kw, srv=None, upd=None):
     create_patch(out, **kw)
+    if upd:
+        publish_updater(srv, upd)
