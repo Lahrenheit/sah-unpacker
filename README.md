@@ -4,7 +4,7 @@
 ![Tamaño del repo](https://img.shields.io/github/repo-size/Lahrenheit/sah-unpacker?style=flat) ![Última versión](https://img.shields.io/github/v/release/Lahrenheit/sah-unpacker?style=flat&color=success)
 ![Descargas totales](https://img.shields.io/github/downloads/Lahrenheit/sah-unpacker/total?style=flat&color=blue) [![Donate](https://tinyurl.com/2fjj49ru)](http://tinyurl.com/lahrenheit)
 
-![Screenshot 55](https://github.com/Lahrenheit/sah-unpacker/blob/main/sahunpacker.png)
+![Screenshot 55](https://github.com/Lahrenheit/sah-unpacker/blob/main/sahunp1.png)
 
 Editor de `data.sah` + `data.saf` de Shaiya (cliente clásico). Misma ventana que el VPK Unpacker Tool de Torrente Online.
 Soporta `.saf` de más de 4 GB (offsets de 64 bits).
