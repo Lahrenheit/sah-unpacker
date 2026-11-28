@@ -246,6 +246,19 @@ RunAsAdmin=1              1 = abre el juego como administrador (como clic derech
 auto_compac=1             1 = al terminar de instalar, compacta data.saf (libera el espacio de lo reemplazado)
 auto_compac_mb=50         solo compacta si sobran al menos estos MB (compactar reescribe todo el .saf)
 ```
+
+Version.ini
+```
+[Version]
+CurrentVersion=0
+```
+
+UpdateVersion.ini
+```
+[Version]
+PatchFileVersion=0
+```
+
 **Compactado automático:** cada parche agrega los archivos nuevos al final del `data.saf`; lo reemplazado queda como espacio
 sin usar. Con `auto_compac=1` el updater reescribe el `.saf` sin ese espacio después de instalar. Necesita espacio libre en
 el disco para un `.saf` nuevo (si no hay, no compacta y avisa). Si se corta la luz a la mitad, la próxima vez lo termina o lo
