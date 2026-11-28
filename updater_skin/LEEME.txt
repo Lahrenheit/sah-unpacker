@@ -1,4 +1,0 @@
-Skin del ShaiyaUpdater (opcional). Copia esta carpeta junto a ShaiyaUpdater.exe.
-  background.png   fondo de 800x500 pixeles (PNG). Si no esta, se dibuja uno propio.
-                   El panel de noticias va en x 40-470, y 120-330; las barras y botones abajo.
-  icon.ico         icono de la ventana (y del .exe si esta al compilar con build_exe.bat).
