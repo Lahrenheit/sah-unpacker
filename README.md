@@ -225,7 +225,7 @@ te ofrece **repararlo** (el original queda como `.orig`). Igual, el SAH Tool y e
 lo repares: lo normalizan al leerlo. Si el parche está dañado (zip roto, datos fuera del `.saf`) se avisa y no se aplica nada.
 Línea de comandos: `fixpatch psNNNN.patch [salida.patch]`.
 
-## Shaiya Updater (ShaiyaUpdater.exe)
+## <img src="https://github.com/Lahrenheit/sah-unpacker/blob/main/IconGroup2-4.png" width="50" height="50"/> Shaiya Updater (ShaiyaUpdater.exe)
 Updater propio para los jugadores: va en la **carpeta del cliente**, junto a `data.sah`.
 Al abrirlo lee `Version.ini`, consulta `UpdateVersion.ini` en el servidor, baja e instala los parches que faltan
 (si un archivo reemplazado entra en el lugar del viejo, se escribe ahí y el `.saf` no crece)
