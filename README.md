@@ -255,12 +255,14 @@ Version.ini
 ```
 [Version]
 CurrentVersion=0
+UpdaterVersion=0
 ```
 
 UpdateVersion.ini
 ```
 [Version]
 PatchFileVersion=0
+UpdaterVersion=0
 ```
 
 **Compactado automático:** cada parche agrega los archivos nuevos al final del `data.saf`; lo reemplazado queda como espacio
