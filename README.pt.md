@@ -1,4 +1,8 @@
-# SAH Unpacker Tool + Shaiya Updater
+# <img src="https://github.com/Lahrenheit/sah-unpacker/blob/main/IconGroup1-4.png" width="50" height="50"/> SAH Unpacker Tool + <img src="https://github.com/Lahrenheit/sah-unpacker/blob/main/IconGroup2-4.png" width="50" height="50"/> Shaiya Updater
+
+![Stars](https://img.shields.io/github/stars/Lahrenheit/sah-unpacker?style=flat&label=Stars&color=ff69b4) ![Forks](https://img.shields.io/github/forks/Lahrenheit/sah-unpacker?style=flat&label=Forks&color=orange) ![Watchers](https://img.shields.io/github/watchers/Lahrenheit/sah-unpacker?style=flat&label=Watchers&color=blue)
+![Tamaño del repo](https://img.shields.io/github/repo-size/Lahrenheit/sah-unpacker?style=flat) ![Última versión](https://img.shields.io/github/v/release/Lahrenheit/sah-unpacker?style=flat&color=success)
+![Descargas totales](https://img.shields.io/github/downloads/Lahrenheit/sah-unpacker/total?style=flat&color=blue) [![Donate](https://tinyurl.com/2fjj49ru)](http://tinyurl.com/lahrenheit)
 
 [Español](README.md) · [English](README.en.md) · **Português**
 
@@ -520,7 +524,7 @@ e ver em 3D). Se o patch tiver um formato diferente (tudo dentro de uma pasta do
 ler. Se o patch estiver danificado (zip quebrado, dados fora do `.saf`) avisa e não aplica nada.
 Linha de comando: `fixpatch psNNNN.patch [saida.patch]`.
 
-## Shaiya Updater (ShaiyaUpdater.exe)
+## <img src="https://github.com/Lahrenheit/sah-unpacker/blob/main/IconGroup2-4.png" width="50" height="50"/> Shaiya Updater (ShaiyaUpdater.exe)
 Updater próprio para os jogadores: vai na **pasta do cliente**, junto ao `data.sah`.
 Ao abrir lê o `Version.ini`, consulta o `UpdateVersion.ini` no servidor, baixa e instala os patches que faltam
 (`patch/psNNNN.patch`; se um arquivo substituído couber no lugar do antigo, é gravado lá e o `.saf` não cresce),
@@ -559,6 +563,21 @@ Mirrors=                  outras URL com o mesmo do Url=, separadas por vírgula
 MaxSpeedKB=0              limite de download em KB/s (0 = sem limite; também pela engrenagem)
 Profile=                  servidor escolhido das seções [Server:Nome] (vazio = o principal)
 ```
+
+UpdaterVersion.ini
+```
+[Version]
+PatchFileVersion=0
+UpdaterVersion=0
+```
+
+Version.ini
+```
+[Version]
+CurrentVersion=0
+UpdaterVersion=0
+```
+
 **Vários servidores:** adicione seções `[Server:Nome]` no final do `.ini` com as chaves que mudam (`Title=`,
 `Url=`, `ServerHost=`, `GameArgs=`, `Data=`...). Em cima, ao lado do título, aparece **▾ Principal** para escolher;
 o updater abre de novo com esse servidor. Se dois servidores usam a mesma pasta do cliente, compartilham os patches
