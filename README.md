@@ -1,4 +1,8 @@
-# SAH Unpacker Tool + Shaiya Updater
+# <img src="https://github.com/Lahrenheit/sah-unpacker/blob/main/IconGroup1-4.png" width="50" height="50"/> SAH Unpacker Tool + <img src="https://github.com/Lahrenheit/sah-unpacker/blob/main/IconGroup2-4.png" width="50" height="50"/> Shaiya Updater
+
+![Stars](https://img.shields.io/github/stars/Lahrenheit/sah-unpacker?style=flat&label=Stars&color=ff69b4) ![Forks](https://img.shields.io/github/forks/Lahrenheit/sah-unpacker?style=flat&label=Forks&color=orange) ![Watchers](https://img.shields.io/github/watchers/Lahrenheit/sah-unpacker?style=flat&label=Watchers&color=blue)
+![Tamaño del repo](https://img.shields.io/github/repo-size/Lahrenheit/sah-unpacker?style=flat) ![Última versión](https://img.shields.io/github/v/release/Lahrenheit/sah-unpacker?style=flat&color=success)
+![Descargas totales](https://img.shields.io/github/downloads/Lahrenheit/sah-unpacker/total?style=flat&color=blue) [![Donate](https://tinyurl.com/2fjj49ru)](http://tinyurl.com/lahrenheit)
 
 **Español** · [English](README.en.md) · [Português](README.pt.md)
 
@@ -530,7 +534,7 @@ te ofrece **repararlo** (el original queda como `.orig`). Igual, el SAH Tool y e
 lo repares: lo normalizan al leerlo. Si el parche está dañado (zip roto, datos fuera del `.saf`) se avisa y no se aplica nada.
 Línea de comandos: `fixpatch psNNNN.patch [salida.patch]`.
 
-## Shaiya Updater (ShaiyaUpdater.exe)
+## <img src="https://github.com/Lahrenheit/sah-unpacker/blob/main/IconGroup2-4.png" width="50" height="50"/> Shaiya Updater (ShaiyaUpdater.exe)
 Updater propio para los jugadores: va en la **carpeta del cliente**, junto a `data.sah`.
 Al abrirlo lee `Version.ini`, consulta `UpdateVersion.ini` en el servidor, baja e instala los parches que faltan
 (si un archivo reemplazado entra en el lugar del viejo, se escribe ahí y el `.saf` no crece)
@@ -568,6 +572,21 @@ Mirrors=                  otras URL con lo mismo que Url=, separadas por coma (s
 MaxSpeedKB=0              límite de descarga en KB/s (0 = sin límite; también desde el engranaje)
 Profile=                  servidor elegido de las secciones [Server:Nombre] (vacío = el principal)
 ```
+
+UpdaterVersion.ini
+```
+[Version]
+PatchFileVersion=0
+UpdaterVersion=0
+```
+
+Version.ini
+```
+[Version]
+CurrentVersion=0
+UpdaterVersion=0
+```
+
 **Varios servidores:** agregá secciones `[Server:Nombre]` al final del `.ini` con las claves que cambian
 (`Title=`, `Url=`, `ServerHost=`, `GameArgs=`, `Data=`...). Arriba, al lado del título, aparece **▾ Principal** para
 elegir; el updater se vuelve a abrir con ese servidor. Si dos servidores usan la misma carpeta del cliente comparten
