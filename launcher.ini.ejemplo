@@ -1,0 +1,22 @@
+; launcher.ini - copialo como launcher.ini en la carpeta del servidor web (al lado de UpdateVersion.ini).
+; Cambia lo que muestra el ShaiyaUpdater de todos los jugadores sin recompilar ni tocar su ShaiyaUpdater.ini.
+; Solo se aceptan estas claves; Url, Game, PublicKey y lo que decide que se baja o se ejecuta NO se pueden
+; cambiar desde aca. Lo que quede vacio o no este, sigue como en el ShaiyaUpdater.ini del jugador.
+; Guardalo en UTF-8. Los cambios se ven la proxima vez que se abre el updater (la noticia corta, enseguida).
+[Launcher]
+Title=Mi Shaiya
+Description=Servidor EP6 con rates x5
+Tags=PvP,PvE,EP6
+; noticia corta arriba de las noticias (\n = nueva linea)
+News=Evento de doble EXP este sabado\nNuevo mapa disponible
+Discord=https://discord.gg/tu-invitacion
+Website=https://tu-sitio.com
+Ranking=
+Drops=
+Bosses=
+Register=
+Donate=
+UserPanel=
+; imagenes (PNG) que estan en esta misma carpeta del servidor; se bajan una vez y quedan guardadas
+Background=fondo_evento.png
+Logo=

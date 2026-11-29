@@ -1,0 +1,9 @@
+Skin del ShaiyaUpdater (opcional). Copia esta carpeta junto a ShaiyaUpdater.exe.
+  background.png   fondo de 1000x620 pixeles (PNG). Si no esta, se dibuja uno propio.
+                   A la izquierda (x 44-500) van titulo, descripcion, botones y noticias; abajo (y 540-620) la barra.
+  logo.png         opcional: logo en lugar del titulo (PNG con transparencia, hasta ~420x110).
+  icon.ico         icono de la ventana (y del .exe si esta al compilar con build_exe.bat).
+
+Desde el servidor (sin tocar el .ini de cada jugador): un launcher.ini al lado de UpdateVersion.ini
+cambia lo que se ve. Ver launcher.ini.ejemplo (junto a servidor_web.py). Se aplica al abrir el updater
+(lo ultimo que bajo; la primera vez, si el servidor responde en 2 segundos).

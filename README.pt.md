@@ -1,0 +1,801 @@
+# SAH Unpacker Tool + Shaiya Updater
+
+[Español](README.md) · [English](README.en.md) · **Português**
+
+Versão atual: **v1.0.40** · Lahrenheit · https://github.com/Lahrenheit/sah-unpacker
+
+Ferramenta tudo em um para servidores privados de **Shaiya**: editor de `data.sah` + `data.saf` (cliente clássico,
+`.saf` com mais de 4 GB), editor de SData, visualizador 3D, editores de mapas (`.wld` e `.svmap`), banco de dados
+`PS_GameDefs`, criador de patches e um **updater** próprio para os jogadores. Em espanhol, português e inglês.
+
+**O que traz**
+- Abrir, extrair, adicionar, substituir, excluir, empacotar e compactar `data.sah`/`data.saf` (também clientes CN com o índice criptografado), e converter o `data.spk` do cliente Fawkes para `data.sah`/`data.saf`.
+- Editor de SData (Item, Skill, Monster, NpcQuest, Cash, SetItem...) com abas por categoria, janelas de edição, CSV,
+  JSON, SQL, conversão de episódio e comparação cliente / servidor.
+- Visualizador 3D por software: monstros, armas, armaduras, personagens completos, animações, efeitos, efeitos de skills,
+  masmorras, capas e objetos do mapa.
+- Editor de mapas `.wld` do cliente e `.svmap` do servidor (desenhar áreas, vista 3D da zona).
+- Banco de dados: navegar, editar células, executar SQL e importar o `PS_GameDefs` para os SData do cliente.
+- Patches `psNNNN.patch` (criar, aplicar, reverter eventos, reparar os de outras ferramentas) e **Shaiya Updater**
+  (atualiza o jogo, os arquivos soltos e a si mesmo).
+
+As versões sobem de uma em uma (v1.0.1, v1.0.2...). O número fica em `sahtool\__init__.py` (`APP_VER`).
+
+## Usar
+- **Sem compilar:** clique duas vezes em `run_sah_tool.bat` (ou `python run_sah_tool.py`). Precisa de Python 3.10+ com tkinter.
+- **Criar os .exe:** clique duas vezes em `build_exe.bat` → `dist\SAH_Unpacker_Tool.exe` e `dist\ShaiyaUpdater.exe` (não
+  precisam de Python). Procura Python 3.13 → 3.10 (`py -3.13`... depois `python3` / `python`), instala o PyInstaller e compila.
+  Os dois `.exe` têm os mesmos **detalhes** (botão direito > Propriedades > Detalhes): versão, "Lahrenheit"
+  e o link do repositório; vêm de `sahtool\__init__.py` (`python -m sahtool.version_info`).
+  **Ícones:** já vêm incluídos: `icon\sah_tool.ico` (SAH Tool) e `updater_skin\icon.ico` (updater). Para trocá-los,
+  substitua esses arquivos; para gerá-los de novo: `python tools\make_icons.py` (precisa do Pillow).
+
+## Botões
+| Botão | O que faz |
+|---|---|
+| Ler | abre um `data.sah` (o `.saf` tem que estar ao lado, com o mesmo nome); também um `.patch` ou um `data.spk` (Fawkes) |
+| Desempacotar | extrai tudo para uma pasta (igual à raiz do data.sah: `Item\`, `Character\`...) |
+| Extrair Arquivo(s)/Pasta(s) | extrai a seleção (vários com Ctrl/Shift) |
+| Adicionar | adiciona arquivos ou uma pasta dentro da pasta selecionada |
+| Substituir | substitui o arquivo selecionado (qualquer tamanho) |
+| Excluir | tira do índice |
+| Empacotar | cria um `.sah`/`.saf` novo a partir de uma pasta (o conteúdo vira a raiz) |
+| Compactar | remove o espaço sobrando (restos de mudanças e excluídos): no mesmo lugar ou em outro arquivo |
+| Restaurar | volta ao estado anterior à primeira mudança |
+| Criar patch | monta `psNNNN.patch` para o updater (veja abaixo) |
+| Aplicar patch | faz no seu cliente o mesmo que o updater, para testar um patch |
+| Editar SData | abre o `.SData` escolhido no editor de tabelas (também com duplo clique) |
+| Reparar formato | deixa o `.sah` no formato padrão (veja abaixo) |
+
+**Como se edita:** Adicionar/Substituir gravam o arquivo novo no **final do .saf** e o `.sah` aponta para ele (como os
+patches oficiais). Antes da primeira mudança são salvos `data.sah.bak` e `data.sah.safsize` (tamanho original do `.saf`):
+Restaurar copia o `.bak` e corta o `.saf`, sem duplicar os GB. Enquanto o backup existir, a barra de título diz PATCHEADO.
+
+**Visualizador:** `.dds` (DXT1/3/5 e sem compressão), `.tga`, `.bmp`, `.png`, `.gif`, `.jpg` (com Pillow), textos (`.ini`,
+`.txt`, `.csv`...) e a forma de onda dos `.wav`.
+
+**Reprodutor** (abaixo do visualizador): escolha um `.wav` (ou duplo clique para tocar). Play/pausa, stop, barra de posição
+(arraste para pular), volume, *Repetir* e *Tocar ao escolher*. Usa o áudio do Windows (MCI), sem instalar nada: toca PCM,
+ADPCM e MP3 dentro de WAV.
+
+## Ferramentas ▾
+Botão **Ferramentas ▾** (ao lado de *Efeitos de skills*):
+
+| Ferramenta | O que faz |
+|---|---|
+| Texturas: exportar para PNG | as texturas escolhidas (ou todas as de uma pasta) para `.png`, com a mesma estrutura de pastas |
+| Texturas: substituir por uma imagem | escolha um `.png` / `.tga` / `.bmp` (ou um `.dds`) e ele substitui a textura escolhida. É comprimida igual à original: mesmo formato (DXT1 / DXT3 / DXT5 / sem compressão) e com mipmaps se tinha. Avisa se o tamanho muda ou se a imagem tem semitransparência e a original é DXT1 |
+| Texturas: importar pasta de PNG | a pasta exportada, já editada: substitui cada textura que tiver um PNG com o mesmo nome e pasta |
+| Modelos: exportar malha para OBJ / importar OBJ | um `.3DO` (armas, itens) ou `.3DC` (personagens, armaduras, monstros) para `.obj` do jeito que está no arquivo (e a textura do `.3DO` em `.png`), para editar no Blender e colocar de volta. Ao importar a malha é substituída: o `.3DO` mantém sua textura (e se o `.mtl` traz uma imagem, oferece trocá-la também); o `.3DC` mantém o esqueleto e cada vértice novo pega os ossos e pesos do vértice mais próximo do original, assim segue a animação. Funciona bem se você não mudar de lugar nem de pose; avisa quantos vértices ficam longe do original. Não faz modelos com esqueleto novo nem `.SMOD` |
+| Quem usa este arquivo? | quais modelos, mapas e efeitos (MON, ITM, MLT, MLX, ALT, SMOD, VANI, WLD, EFT, Seff, DG...) nomeiam o arquivo escolhido. Serve antes de apagar ou mudar algo |
+| Verificar cliente | referências quebradas (um modelo nomeia uma textura ou malha que não está), sons que faltam, itens e monstros cujo modelo não existe na tabela, ícones fora da folha ou folhas de ícones que faltam, e arquivos com dados fora do `.saf`. Na lista: **Corrigir referência...** (para o que falta: copia um arquivo de nome parecido com esse nome, ou coloca um neutro: textura cinza ou som em silêncio, na pasta onde estão os outros arquivos desse modelo) e **Escolher modelo...** (para um item com modelo fora da tabela: lista os modelos do `.ITM`, vê em 3D e salva o escolhido no `Item.SData`). As entradas de listas MLX/MLT sem arquivo aparecem à parte, no fim: são normais num cliente reduzido |
+| Procurar nos SData | um número (ID, tipo, modelo...) ou um texto em Item, Monster, Skill, NpcSkill, Cash, SetItem, NpcQuest... Duplo clique abre esse SData |
+| Comparar com outro data.sah | o que foi adicionado, alterado ou falta entre dois clientes (por tamanho ou também por conteúdo) e monta um patch que leva o seu até o outro (tudo ou só o escolhido) |
+| Histórico de patches | tudo o que cada `psNNNN.patch` publicado traz (arquivos do data.sah, soltos, delete.lst, updater novo) com a data. Procurando um nome dá para ver quais patches mexeram nesse arquivo |
+| Pasta de mods → patch | uma pasta com `data\` (como o data.sah), `loose\` (soltos) e opcional `delete.lst` e `notas.txt`. Cada vez que você publica, o patch leva só o novo ou alterado desde a vez anterior (guarda o SHA-256 de cada arquivo em `.sahtool_mods.json`) e as notas |
+| Eventos | cada evento (Natal, Halloween...) em `<servidor>\eventos\<nome>\` com seus arquivos (`data\`, `loose\`), novidades e SQL de início e fim. **Começar** guarda os originais do data.sah aberto e publica o patch do evento; **Terminar** publica o que deixa tudo como antes (e apaga o que o evento adicionou). As datas são lembretes: ao abrir o SAH Tool avisa se é preciso começar ou terminar um |
+| Jogadores conectados | abre a janela Banco de dados e, ao conectar, o monitor de jogadores |
+| Traduzir: exportar / importar textos | todos os textos dos SData (nomes, descrições, mensagens de missões...) para um CSV com uma linha por texto diferente; você completa a coluna `traduccion` e ao importar eles mudam em todos os SData onde aparecem. Avisa se um texto não cabe na codificação do cliente (cp1252: acentos sim) |
+| Assinatura de patches | cria sua chave (Ed25519), mostra a `PublicKey=` para o `ShaiyaUpdater.ini` e assina tudo o que já foi publicado |
+| Preparar reparo do cliente | monta `repair\` no servidor a partir de um cliente sadio, para o **Reparar cliente** do updater |
+| Ficha do item | digite um nome ou número e veja tudo junto: a linha do cliente com o ícone e **Ver 3D**, a linha de `PS_GameDefs.Items` e em que campos não coincide, quantos há em inventários e bancos, que monstros o dropam e com que chance por morte, que NPC o vende, em que quests aparece (inicia, pede, precisa coletar, recompensa), em que pacotes da loja (`Cash.SData` e `ProductList`) e em que sets. O banco é opcional (**Conectar banco de dados...**). Em **Drops de monstros**, clique duplo num item abre a ficha |
+| Comparar cliente com servidor | `Item.SData` com `PS_GameDefs.Items`, `Monster.SData` com `Mobs` e `Cash.SData` com `ProductList`, nos campos que significam o mesmo (os de **Gerar SQL**): o que não coincide e o que está só de um lado. Escolha linhas (ou nenhuma = todas) e: **Servidor → cliente** muda o SData e salva no data.sah; **Cliente → servidor...** mostra os `UPDATE` e os executa numa transação; **Salvar .sql** grava num arquivo. Os nomes só se marcar *Comparar nomes* (o cliente pode estar traduzido) |
+| Arquivos sem uso | modelos, texturas e animações de `Entity`, `Monster`, `Npc`, `Character`, `Item`, `Effect`... que nenhum arquivo nomeia, com o tamanho, para diminuir o cliente (depois: compactar). São candidatos: o jogo abre alguns por código (shaders, asas e telas de login não são listados). **Remover selecionados** os tira do data.sah (Restaurar os devolve) |
+| Revisar portais e teletransportadores | portais dos `world\N.wld` e destinos dos teletransportadores do `NpcQuest` que levam a um mapa que não está no cliente ou a coordenadas fora do mapa (mapas de evento com destino 200 não são revisados) |
+| Revisar quests | quests do `NpcQuest.SData` que pedem ou dão itens, monstros, NPC ou quests que não existem (contra `Item.SData` e `Monster.SData`). Se escolheu a pasta `PSM_Client` em **Servidor (PSM_Client)...**, revisa também o do servidor |
+
+As listas de resultados podem ser filtradas, ordenadas por coluna e exportadas para CSV. No **visualizador 3D** há
+também **Exportar OBJ**: a pose que aparece, com seu `.mtl` e as texturas em `.png`, para abrir no Blender.
+
+## Visualizador 3D (Ver 3D)
+Escolha um modelo na lista e clique em **Ver 3D** (ou duplo clique). Como o Asset Viewer e o MON viewer do GX Studio:
+
+| Arquivo | O que mostra |
+|---|---|
+| `.MON` (`Monster\monster.MON`, `Npc\npc.MON`, `Vehicle\Vehicle_*_01.MON`) | lista de modelos (nome, partes, texturas, altura, efeitos de ossos) e o escolhido em 3D, com suas animações (Walk, Run, Attack, Die, Breath...) e os efeitos de `Effect\Monster.EFT` presos aos ossos |
+| `.ITM` (`Item\NN.ITM`) | armas: cada linha = campo **Model** dos itens desse tipo |
+| `.MLT` (`Character\<Raça>\<arquétipo>_<parte>.MLT`) | peças dos sets (elmo, peitoral, calça, luvas, botas, cabelo, rosto) |
+| `.3DC` / `.3DO` | uma malha solta, com cada textura com que os MON/MLT/ITM da pasta a usam (EP5 e EP6) |
+| `.SMOD` / `.VANI` | objetos do mapa (árvores, casas, pedras; os VANI animados) |
+| `.3DE` / `.EFT` | malhas de efeitos animadas e efeitos de partículas (sequências e emissores) |
+| `.MLX` (`Character\<Raça>\humf.MLX`...) | **personagem completo**: cada conjunto de roupa (torso, pernas, botas, mãos) com rosto e cabelo do primeiro registro de `<prefixo>_face/_hair.MLT`, e as animações de `<prefixo>_action.alt` |
+| `.ALT` (`humf_action.alt`...) | as ações do personagem: cada linha toca seu `.ANI` no personagem base dessa raça |
+| `.ANI` | a animação nos modelos dos `.MON` da pasta que a usam (ou no personagem, se for de `Character`). Também lê `ANI_V2` (EP6) |
+| `.DG` | masmorras completas (octree), e cada textura separada |
+| `.WTR` | água: cada quadro da animação num plano, com tamanho, cor e intervalo |
+| `.MANI` | rotação de um objeto do mapa (eixo e velocidade), com seu `.SMOD`/`.VANI` se tiver o mesmo nome |
+| `.PC` | capas: cada capa do arquivo com seu tecido (`3DC`), ombreira (`3DC\Static`) e textura do `cloak\ClothTexture\CLOTH_TEXTHRE_XX.CTL` (em repouso, sem a simulação de tecido) |
+
+**Arrastar** = girar, **roda** = zoom, **duplo clique** = vista inicial. **Girar sozinho**, **Pausa/Animar**, **Salvar PNG**.
+Também pelo **editor de SData**: em `Item.SData` o botão **Ver 3D** abre a arma/peça/montaria do item escolhido (nas
+armaduras deixa escolher raça e sexo), em `Monster.SData` o modelo do monstro (`ModelId`) e em `NpcQuest.SData` o do NPC
+(`Model`). É render por software (numpy): não precisa de placa de vídeo nem drivers. Sem as texturas no data.sah o modelo
+fica cinza (as texturas `.jpg` da água também: não há decodificador JPG). Os `.EF2` / `.EF3` soltos abrem como `.EFT`.
+
+**Efeitos de skills** (botão *Efeitos de skills...*, ou *Efeitos 3D* no editor de `Skill.SData` com a linha escolhida),
+como a aba *Skill Effects* do effect-renderer (github.com/cupsocino/effect-renderer): filtrar por classe, procurar a
+skill, escolher o nível e ver em 3D: uma linha por momento (início do cast, cast, lançamento / projétil, secundário,
+área, impacto) com seu `.EFT` e a sequência desse nível. Os nomes vêm do `Skill.SData` do cliente. Qual efeito cada skill
+usa está dentro do `game.exe`, por isso é lido do catálogo do effect-renderer (`skill_effect_catalogue.json`, de
+cupsocino), que **vem incluído** (`sahtool\model3d\data\`, e dentro do .exe). Com **Escolher catálogo...** dá para usar
+outro (por exemplo, um mais novo) e fica lembrado.
+
+**Arquivos soltos (como o SMOD Viewer):** sem data.sah aberto (ou sem nada escolhido), **Ver 3D** pede um arquivo do disco
+(`.smod`, `.mon`, `.3dc`, `.wld`...). Procura as texturas subindo até a pasta que tem `Entity`, `Monster`, `Item`...
+(um `data\` descompactado). Também dá para abrir direto: `SAH_Unpacker_Tool.exe arquivo.smod`.
+
+Não associa nenhuma extensão no Windows: os arquivos abrem pelo SAH Tool ou arrastando-os sobre `SAH_Unpacker_Tool.exe`.
+
+## Tabelas de modelos e outros arquivos do cliente (editor de tabelas)
+Com **Editar SData** (ou duplo clique nos que não têm 3D) abrem no mesmo editor dos SData: procurar, editar células,
+duplicar/apagar linhas, CSV, salvar no data.sah ou como arquivo. Sem mudanças ficam idênticos byte a byte (testado com
+todos os exemplos do Parsec).
+
+| Arquivo | Abas |
+|---|---|
+| `.MON` (MO2/MO4) | **Records** (nome, 9 animações, 4 sons, 4-5 efeitos, altura) · **Objects** (malha + textura de cada parte, com o registro ao qual pertence) |
+| `.ITM` / `.IT2` | **Records** (malha, textura, mistura, formato estendido: cor, rotação, escala; mostra o nome da malha e da textura) · **Meshes** · **Textures** |
+| `.MLT` | **Records** · **Meshes** · **Textures** |
+| `.MLX` (MLX1 / MLX2 UTF-16) | conjuntos de roupa: torso, pernas, botas, mãos (textura, malha, número) |
+| `.ALT` | ações: arquivo `.ANI`, modo e valores |
+| `.Seff` | **Records** · **Effects** (partículas: quantidade, velocidade, textura, cor, tamanho...) |
+| `.zon` | zonas (`TacticsZone.zon`): posições, mapa, descrição |
+| `.ENV` | ambiente por hora: cores, céus, luz, clima |
+| `.CTL`, `Emblem*.dat` | texturas de capas e emblemas |
+| `.WTR` (água / clima, o "Weather" do shStudio) | **General** (tamanho, cor ARGB, ms por quadro) · **Frames** (texturas da animação) |
+| `.PC` | física das capas: malhas flexíveis e rígidas |
+| `DB*.SData` (BinarySData) | `DBItemData`, `DBMonsterText_USA`, `DBTransformModelData`, `DBTransformWeaponModelData`, `DBSetItemData`... As colunas vêm do arquivo; criptografados ou não |
+
+Em `.MON`, `.ITM` e `.MLT` o botão **Ver 3D** abre o registro escolhido (a versão salva no data.sah). Do disco: **Ver 3D**
+sem data.sah aberto também abre essas tabelas (`.MLX`, `.ALT`, `.Seff`, `.SData`...).
+
+## Editor de mapas WLD (como o WLD Editor)
+Duplo clique num `world\NN.wld` (ou **Ver 3D** com o `.wld` escolhido). Formato tirado do Parsec; abre e salva os 6 mapas
+de teste do Parsec (campos e dungeons) idênticos byte a byte.
+- **Mapa** à esquerda: o minimapa do cliente (`interface\minimap\NN.tga`) ou, se não estiver, o relevo tirado das alturas.
+  Por cima, os objetos de cada camada com sua cor: construções, shapes, árvores, grama, VAni, NPC (com seu percurso),
+  portais (com seta para o destino se for o mesmo mapa), spawns, áreas com nome, sons, música, efeitos, MAni e zonas sem
+  monstros. Cada camada liga e desliga em cima (grama e VAni vêm desligados: são milhares).
+  Roda = zoom, botão direito e arrastar = mover a vista, clique = escolher, **arrastar = mover** o escolhido, duplo clique =
+  mapa inteiro. Embaixo aparece X / Y / Z do mouse (Y = altura do terreno).
+- **Listas** à direita: Objetos (por tipo, com o nome do modelo e a rotação), NPC (com o nome do NpcQuest.SData), Portais
+  (textos, mapa, facção, destino), Spawns, Áreas, Sons, Música, Efeitos, MAni, Sem monstros e Modelos (os .smod que o mapa
+  usa: renomear ou adicionar). Duplo clique numa célula = editá-la. **Adicionar** copia a linha escolhida para o centro da
+  vista; **Apagar linha(s)**.
+- **Exportar / importar alturas:** RAW 16 bits do tamanho exato (`(MapSize/2+1)²`; avisa se não bater). Altura = valor / 50 − 200.
+- **Exportar / importar texturas:** o mapa de camadas do terreno como TGA cinza 8 bits.
+- **Dados do mapa:** layout, arquivo de efeitos, céu, nuvens, neblina (cor e distâncias) e camadas do terreno.
+- **Ver 3D:** abre no visualizador o modelo do objeto escolhido.
+- **Vista 3D da zona:** o terreno (alturas, com o minimapa como textura) e os objetos colocados (SMOD / VANI) da parte do
+  mapa que aparece na janela (até 600 x 600 unidades em volta do centro e os 350 objetos mais próximos). Aproxime o mapa
+  da parte que quer ver antes de clicar.
+- **Desenhar caixa:** marque a caixa, escolha a camada (Spawns, Áreas, Música, Sem monstros, Portais) e arraste um
+  retângulo no mapa: é criado um elemento novo com essa caixa (copia o escolhido ou o último da camada; a altura se
+  ajusta ao terreno).
+- Salvar no data.sah (como Substituir) ou como arquivo.
+
+## Servidor (PSM_Client) e mapas .svmap (como o shStudio)
+1. Abra o cliente com **Ler** (data.sah): de lá saem o minimapa, o relevo do `.wld` e os nomes.
+2. **Servidor (PSM_Client)...** → escolha a pasta `PSM_Client`. A árvore é como a do shStudio:
+   - **Cliente > Shortcuts:** Cash, Skill, Item, DualLayerClothes, SetItem, Monster, NpcSkill e NpcQuest `.SData`, mais
+     `monster.MON` e `npc.MON` do data.sah aberto (duplo clique: editor de SData, que salva no data.sah, ou visualizador 3D).
+   - **Servidor:** `PSM_Client\Bin\Data` (AI, Lua, Map, os `.ini` e os `.SData` do servidor).
+   - **Bancos de dados > PS_GameDefs:** duplo clique abre a janela Banco de dados.
+3. Duplo clique:
+   - `Map\NN.svmap` → editor do mapa do servidor: o mapa com monstros (áreas), NPC (com seus pontos), portais (com seta
+     para o destino), spawns, áreas com nome e escadas; listas para editar como no editor WLD; arrastar para mover. Em
+     **Monstros**, duplo clique na coluna Monstros abre a lista da área (MobId + quantidade) com todos os monstros do
+     `Monster.SData` do cliente para adicionar. **Ver 3D** mostra o monstro ou NPC escolhido.
+     Sem cliente aberto aparece a máscara de passagem do próprio `.svmap` e sem nomes.
+     **Desenhar caixa** (como no shStudio): marque a caixa, escolha Monstros, Spawns, Áreas ou Zonas seguras e arraste um
+     retângulo no mapa. Uma área de monstros nova abre na hora a lista para escolher os monstros.
+     **Vista 3D da zona:** terreno e objetos do `World\NN.wld` do cliente na parte visível.
+     **Zonas seguras:** se junto ao `.svmap` (ou nas pastas acima) existir um `SafeZones.INI` (alguns servidores usam,
+     como o GX World; o do Shaiya original não tem), as zonas desse mapa aparecem e se editam (nome, facção protegida
+     Light/Fury/Both, 4 vértices; arrastar para mover) e **Salvar zonas seguras** reescreve só as seções alteradas (fica
+     `.bak` na primeira vez).
+   - `.SData` do servidor (`NpcQuest.SData`, `KillStatus.SData`, `SetItem.SData`...) → o editor de SData.
+   - `.ini`, `.txt`, `.lua` → editor de texto (mantém a codificação e as quebras de linha).
+4. Salva no arquivo do servidor; na primeira vez fica `arquivo.bak`. Reinicie o `ps_game` para ele pegar as mudanças.
+
+**SData de cliente e de servidor não se misturam.** Os do cliente (dentro do data.sah) são criptografados com SEED, menos
+`GuildHouse`, `KillStatus` e `PriestTalk`; os do servidor (`PSM_Client`) ficam sem criptografia.
+- O editor mostra em cima **CLIENTE** ou **SERVIDOR** e sempre salva com a mesma criptografia que o arquivo tinha: um do
+  servidor é salvo no servidor sem criptografia (**Salvar no servidor**), um do cliente no data.sah criptografado.
+- Se com **Adicionar**, **Substituir** ou **Converter SData > Colocar no data.sah** você colocar no cliente um `.SData` com
+  a criptografia trocada (por exemplo, um copiado do servidor), avisa e oferece deixá-lo como o do cliente.
+
+**Comparar cliente e servidor** (botão na janela Servidor, como o "Rules in sync" do GX Studio): escolha um `.SData` do
+servidor (ou dos Shortcuts do cliente) e ele compara o conteúdo descriptografado com o do outro lado, linha por linha:
+- em cima diz se estão **em sincronia** (mesmo conteúdo, só muda a criptografia) ou quantas linhas diferem;
+- uma aba por tabela (Merchants, Gate-Keepers, Quests...) com as linhas diferentes (amarelo), só no servidor (azul
+  claro) ou só no cliente (rosa); embaixo, campo por campo o que cada lado tem (também os itens de um mercador);
+- dados gerais diferentes (p.ex. `QuestLinks` do NpcQuest) aparecem à parte;
+- copiar **linhas escolhidas** ou **tudo** de um lado para o outro: o servidor fica sem criptografia (com `.bak` na
+  primeira vez) e o cliente criptografado dentro do data.sah (volta com Restaurar).
+O que existe nos dois lados: `NpcQuest`, `SetItem`, `KillStatus`, `GuildHouse`. `Item`, `Monster`, `Skill`, `NpcSkill` e
+`Cash` são só do cliente: o servidor usa as tabelas do `PS_GameDefs` (por isso o editor gera o SQL). Os `.MON` e modelos
+também são só do cliente. Os 10 `.svmap` de teste do Parsec abrem e salvam idênticos byte a byte.
+
+## Banco de dados
+**Banco de dados...** (ou o botão na janela Servidor): IP do SQL Server, usuário e senha (ou autenticação do Windows) →
+**Conectar**. Lista os bancos (escolha `PS_GameDefs`) e suas tabelas com a quantidade de linhas; duplo clique numa tabela
+mostra as linhas (as primeiras 100 / 1000 / 10000...). Embaixo da consulta dá para escrever qualquer SQL e **Executar**
+(se não for SELECT pede confirmação), procurar no resultado e **Exportar CSV**. Precisa do pyodbc (`build_exe.bat` inclui),
+TCP/IP habilitado no SQL Server e a porta 1433 aberta na VM. A senha não é salva.
+
+**Editar células:** com uma tabela aberta pela lista, marque **Editar células** e dê duplo clique numa célula: Enter faz o
+`UPDATE` no banco na hora (Esc cancela; `NULL` deixa a célula vazia). A linha é procurada pela chave primária (ou pela
+coluna identity); se a tabela não tiver chave, por todos os valores, e só muda se houver exatamente uma linha assim. As
+colunas da chave não se editam. O resultado de uma consulta escrita à mão não se edita.
+
+**Importar do banco para um SData do cliente** (como o GX Studio): no editor de `Item`, `Monster`, `Skill`, `NpcSkill` ou
+`Cash` → **Importar do banco...**. Lê `PS_GameDefs.dbo.Items / Mobs / Skills / ProductList` (ou um CSV exportado pela
+janela Banco de dados com **De CSV...**) e mostra a lista de mudanças (linha, campo, valor no SData → valor no banco)
+antes de aplicar:
+- Só mudam as linhas que já existem no SData (Item por Type + TypeID, Monster por MobID, Skill por SkillID + SkillLevel,
+  Cash por ProductCode). As do banco que não existem são contadas e ignoradas.
+- Usa as mesmas colunas do **Gerar SQL**, ao contrário. Em Monster só as que significam o mesmo no cliente e no servidor
+  (nível, HP, IA, tamanho, elemento, movimento, item de quest).
+- Os nomes só se você marcar **Incluir nomes** (o cliente pode estar traduzido).
+- Um valor que não cabe no campo do cliente (p.ex. `NormalStep = 300` num byte) é avisado e não muda.
+- Depois salve o SData como sempre: é criptografado igual ao original. Só para SData do cliente.
+
+**Painel de GM, drops e backup** (botões da janela Banco de dados, ou **Ferramentas ▾**, que abre a janela e os
+mostra ao conectar). Toda mudança aparece como SQL antes de ser executada e vai numa transação: se algo falhar,
+nada muda. Antes de usar uma coluna ele verifica se ela existe no seu banco.
+- **Painel de GM:** procurar contas por usuário, personagem ou UserUID; ver os personagens (raça e classe pelo
+  nome), o inventário de cada um e o banco da conta, com os nomes dos itens. Ações:
+  - **Dar item:** escolha o destino.
+    - **Inventário do personagem escolhido:** adiciona em `CharItems` no primeiro lugar livre (bolsas 1 a 5), com a
+      durabilidade máxima do item e o `ItemUID` da função `dbo.ItemUID()` do banco (se não existir, o maior + 1). O
+      personagem tem que estar **desconectado**: o jogo não vê um item adicionado assim até entrar de novo.
+    - **Banco da conta:** `UserStoredPointItems` (no `PS_GameData`, ou no `PS_UserData` conforme o servidor). Não
+      aparece no inventário: o jogador o retira com o **NPC banqueiro**, mas só em servidores que usam esse depósito. Onde a
+      loja entrega direto no inventário (como o Essentials) não aparece no jogo: use *Inventário*. Clique duplo num item
+      da aba **Banco da conta**: mudar a quantidade, **passar para o inventário** do personagem escolhido (desconectado)
+      ou **remover**.
+  - **Mudar nível** (avisa se o personagem aparece conectado), **facção** (avisa se a conta já tem personagens),
+    **pontos (AP)**, **banir** (`Status = -5`) e **desbanir**.
+  - **Editar um item** (clique duplo no inventário): as **lapisias** `Gem1` a `Gem6` (lista com os nomes de `Items`
+    Type 30; as casas que o item não tem, segundo `Items.Slot`, ficam desativadas), os **stats extras** (STR, DEX,
+    REC, INT, WIS, LUC, HP, MP, SP) e o **encantamento** do `CraftName` (armas 00-20, armaduras e escudos 50-70), a
+    **quantidade** e a **durabilidade** (`Quality`, com o máximo do item). Mostra o `UPDATE` antes e avisa se o
+    personagem está conectado (o jogo sobrescreveria a mudança ao sair). No banco, clique duplo muda a quantidade.
+    **Salvar .sql...** grava a configuração completa do item como `UPDATE` (ou adiciona no fim de um `.sql` existente)
+    para rodar depois. **Modelos ▾** salva lapisias, stats e encantamento com um nome e os coloca em outro item com um
+    clique: primeiro os do mesmo item (★), depois os do mesmo tipo e os demais; se o item novo tem menos casas, avisa
+    quantas lapisias não couberam. Ficam em `~/.sah_tool_item_presets.json` e podem ser exportados / importados.
+- **Drops de monstros:** as 9 casas do `PS_GameDefs.dbo.MobItems` de cada monstro (Grade e chance; casas 1-6 em
+  porcentagem, 7-9 por milhão) e a lista de itens de cada Grade. Reinicie o `ps_game` para usá-los.
+- **Simulador de drops** (na janela de drops): *Simular mortes* com o que está nas casas, mesmo sem salvar. Mostra para cada casa e item quantos eram esperados e quantos saíram (cada casa sorteia com sua chance e o item sai ao acaso entre os do Grade).
+- **Backup:** `BACKUP DATABASE` de um banco (ou de todos os `PS_*`) para um `.bak` numa pasta **do servidor** (por
+  padrão a de backups do SQL Server). Também é oferecido antes de executar um SQL no modo *substituir*.
+- **Jogadores conectados:** quem está conectado (conta, personagem, nível, raça, classe, mapa), quantos por mapa e um gráfico das últimas 24 h / 7 dias. Atualiza a cada 30 s; o gráfico é feito com o que é visto enquanto a janela está aberta.
+- **Registro de GM:** cada mudança do painel de GM e dos drops fica anotada (data, servidor, o quê e o SQL) em `~/.sah_tool_gm.log`; botão **Registro de GM** no painel.
+- **Backups diários** (na janela de backup): monta `backup_shaiya.bat` (backup com `sqlcmd`, apaga os de mais de N dias) e `instalar_tarea_backup.bat` (cria a tarefa agendada do Windows). Copie-os para a VM e execute o segundo uma vez como administrador. O SQL Express não tem o Agente do SQL Server: esta é a forma de tê-los.
+
+## Cliente CN (data.sah com o índice criptografado)
+Como o **CN_Client_Decryptor**: alguns clientes chineses trazem o índice do `data.sah` criptografado (XOR em tamanhos,
+quantidades, offsets e nomes; o `.saf` não é criptografado). O SAH Tool detecta sozinho ao **Ler**: abre, extrai,
+adiciona, substitui, aplica patches e salva **mantendo-o criptografado**, para que esse cliente continue lendo. Ao abrir
+avisa e oferece **Reparar formato**, que o deixa descriptografado no formato normal (o mesmo que o CN_Client_Decryptor faz
+com `decrypted.sah`; fica `data.sah.fmtbak`). O updater também atualiza um cliente CN sem descriptografá-lo.
+Linha de comando: `cndecrypt data.sah [decrypted.sah]` e `cnencrypt data.sah [saida.sah]` (o `.saf` é o mesmo).
+
+## Cliente Fawkes (data.spk)
+O cliente Fawkes traz tudo num só `data.spk`: índice e dados criptografados com AES-128-GCM e comprimidos com zstd.
+Diferente do `data.sah` normal, ali não estão os nomes dos arquivos, só um hash de cada um. As chaves saem de uma chave
+fixa que está no cliente, então dá para ler sem conexão e em qualquer PC.
+
+**Ler** → escolha o `data.spk` e abre a janela **data.spk**:
+- **Converter para data.sah:** cria um `data.sah` + `data.saf` normais (por padrão em `data_spk\` ao lado do `.spk`) e
+  os abre aqui. A partir daí tudo funciona como com qualquer cliente: ver, extrair, 3D, editor de SData, mapas, patches.
+- **Extrair para pasta...:** o mesmo que o `spk.py` faz: cada arquivo na sua pasta.
+
+**Nomes:** o `.spk` só guarda `HMAC(caminho)`, então o nome é recuperado testando caminhos:
+- a **lista incluída** (51.152 nomes: a de Freeyia mais a da build 53127 de josettttt), que segundo Freeyia nomeia ~98,5% dos
+  arquivos do cliente atual;
+- **listas suas** (texto, um caminho por linha, como `names.txt`);
+- os caminhos que aparecem dentro do **game12.exe** (se estiver ao lado do `.spk` é escolhido sozinho);
+- **referências dentro dos arquivos** já nomeados (um `.MLT` nomeia seus `.3DC` e `.dds`...);
+- **completar números** (`set_001.dds` → `set_002.dds`...), opcional porque demora mais.
+
+Os que ficam sem nome vão para `raw\NNNNN_hash.ext` (a extensão sai do conteúdo) e ficam listados em
+`data_sin_nombre.csv` com tipo, tamanho e formato (`DDS 256x256 DXT5 mips=9`, `TGA 108x42 24bpp`...), com as notas da
+lista de pendentes do Discord e as de um CSV seu (**Notas**, colunas `hash` e `nota`).
+
+É só leitura: o SAH Tool não monta um `.spk` de volta. Precisa dos módulos `cryptography` e `zstandard`
+(`build_exe.bat` os instala e coloca no `.exe`; sem compilar: `pip install cryptography zstandard`).
+Linha de comando: `spkinfo`, `spk2sah` e `spkunpack` (veja abaixo).
+
+## Formato padrão do data.sah (por que o shStudio / SAH-Editor não abriam os SData)
+O `data.sah` original tem a **pasta raiz sem nome** e o 4º campo de cada arquivo (versão) em **0**. As versões anteriores
+desta ferramenta, ao **Empacotar**, davam à raiz o nome da pasta escolhida (`Data`) e gravavam um CRC nesse campo. Para o
+jogo tanto faz, mas o shStudio, o SAH-Editor e os conversores montam os caminhos com o nome da raiz: procuram
+`Item\Item.SData` e acham `Data\Item\Item.SData`, então "não abrem os SData". Os `.SData` em si nunca mudaram.
+
+Desde a v1.0.1 tudo é salvo no formato padrão (também o updater e os patches). Para arrumar um `data.sah` existente: ao
+abri-lo o programa avisa e oferece **Reparar formato** (ou `run_sah_tool.py fixformat data.sah`). Só reescreve o `.sah`
+(alguns MB): o `.saf` não é tocado e fica uma cópia em `data.sah.fmtbak`. O updater dos jogadores arruma sozinho.
+
+## Editor de SData (estilo shStudio)
+Selecione um `.SData` e clique em **Editar SData** (ou duplo clique). Descriptografa o SEED, detecta o formato e o
+episódio e mostra as tabelas:
+
+| Arquivo | Tabela |
+|---|---|
+| `Item\Item.SData` | itens (EP5 / EP6 / EP6.4), com o ícone de `interface\icon\` |
+| `Monster\Monster.SData` | monstros |
+| `Skill.SData`, `Skill4`, `Skill5`, `NpcSkill.SData` | skills por Id e nível, com ícone |
+| `SetItem`, `Cash`, `KillStatus`, `DualLayerClothes`, `GuildHouse` | seus registros |
+
+- **Duplo clique numa célula** para editá-la (Enter salva, Esc cancela). Valida o intervalo de cada número. As linhas
+  alteradas ficam amarelas. Colunas `#`, `SkillId`, `Nível`: só leitura.
+- **Procurar** filtra por qualquer coluna. À direita: ícone, nome, descrição e valores do escolhido.
+- **↶ / ↷ (Ctrl+Z / Ctrl+Y):** desfazer e refazer as últimas mudanças (células, Editar linha, produto, mercador, duplicar, apagar, CSV, JSON, importar do banco).
+- **Item novo...** (Item.SData): parte-se de um item parecido, coloca-se nome, descrição, ícone (com prévia; ou **Ícone a partir de uma imagem**, que o cola na primeira célula livre da folha e a salva no data.sah) e modelo (com Ver 3D), e ele é criado com o próximo ItemTypeId livre. Se o tipo já tem seus 255 lugares, usa um sem uso (nome vazio, «???», «Bug»). Depois abre o SQL para o PS_GameDefs com esse item.
+- **Duplicar linha / Apagar linha(s)** nas tabelas que permitem. Em Item, se você mudar o `ItemType`, ao salvar o item
+  passa para o grupo desse tipo.
+- **Exportar CSV / Importar CSV** (UTF-8, abre no Excel). Ao importar, as colunas são comparadas pelo nome; se o CSV tiver
+  mais ou menos linhas, elas são adicionadas ou removidas (nas tabelas que permitem).
+- **Texto:** codificação dos nomes (cp1252 por padrão; cp949 coreano, cp1251 russo, etc.).
+- **Salvar no data.sah** (como Substituir: vai para o final do `.saf`, fica `.bak` para Restaurar) ou **Salvar como
+  arquivo...**. É criptografado igual ao original. Sem mudanças, o arquivo fica idêntico byte a byte.
+- `NpcQuest.SData`, `PriestTalk.SData` e outros sem tabela: **Exportar descriptografado...** para usá-los em outra
+  ferramenta e **Substituir com arquivo** para colocá-los de volta (criptografados como o original).
+
+Precisa do numpy para descriptografar rápido (`build_exe.bat` inclui). Sem numpy funciona igual, mas `Item.SData` leva ~7 s.
+
+**Abas como no GX Studio:**
+- `Item.SData`: **Todos · Light Gears · Dark Gears · Light Weapons · Dark Weapons · Accessories · Lapis · Capes · Mounts ·
+  Consumables · Pets · Wings · Costumes · Others**, com o ícone de cada item na linha. As abas são vistas da mesma tabela:
+  editar em qualquer uma muda o mesmo item. CSV e SQL sempre usam a tabela completa.
+  **Clique direito numa aba** filtra por **classe** (em Light: Lutador, Defensor, Patrulheiro, Arqueiro, Mago, Sacerdote;
+  em Dark: Guerreiro, Guardião, Assassino, Caçador, Pagão, Oráculo), com *que nenhuma outra classe use* ou *só esta
+  classe*, por **raça** (Humano / Elfo, Deatheater / Vail), por **parte** (elmo, armadura, calça, luvas, botas; nas abas
+  Gears), por **tipo de arma** (em Light / Dark Weapons: espada de uma ou duas mãos, machado, armas duplas, lança, maça,
+  martelo, adaga, espada curta, dardo, cajado, arco, besta, garra, escudo; só os que existem nessa aba) e por **modo exigido** (Fácil, Normal, Difícil, Ultimate). Serve para achar um item sem saber o nome; combina
+  com *Buscar*. A aba filtrada mostra ▼ e embaixo aparece o filtro.
+- **Ordenar:** clique no cabeçalho de qualquer coluna (ItemTypeId, MinLevel, Name...) ordena do menor ao maior (▲), outro
+  clique do maior ao menor (▼) e o terceiro volta à ordem original. Números são ordenados como números (2 antes de 10) e
+  combina com os filtros e *Buscar*. Funciona em todos os SData.
+- `Skill.SData`: **Todos · Toon Skills · Noss Skills**, com ícone e o nome do tipo (`21 · Unique Hit Attack`).
+- `Cash.SData`: abas por bolsa (**EXP & More · Buffs · Character & Fun · Gear & Upgrades · Hidden**). Duplo clique ou
+  **Editar produto...** abre a janela do produto: nome, código, descrição, bolsa, preço, ícone e os 24 itens do pacote com
+  o nome de cada um; **Procurar itens...** procura no `Item.SData` e coloca na casa escolhida.
+- `NpcQuest.SData` (EP5 e EP6): **Merchants · Gate-Keepers · Blacksmiths · ... · Quests**. Duplo clique num mercador (ou
+  **Editar mercador...**) abre a janela do mercador: tipo, para quem vende, mensagem de boas-vindas, itens que vende e a
+  lista de itens para adicionar (filtro por tipo e busca). Fica idêntico byte a byte se você não mudar nada.
+- Códigos com nome: facção (`2 · Light`), bolsa do Cash, tipos de skill.
+- `Item.SData` também tem a aba **Grades**: os itens com grau de drop (Grade > 0), ordenados por grau.
+- Na lista principal, ao escolher um `.SData` aparece se está criptografado (SEED) ou não.
+
+**Janelas de edição (Editar linha...)** — como os editores do shStudio e do GX Studio. Escolha uma linha e clique em
+**Editar linha...** ou Enter; no `NpcQuest` também com duplo clique (Gate-Keepers, NPCs e Quests; os mercadores têm a
+própria janela). A linha aparece por seções:
+
+| SData | Seções |
+|---|---|
+| Item | Identidade · Requisitos · Combate · Bônus · Loja e outros |
+| Skill / NpcSkill | Identidade · Requisitos · Tipo · Custo e tempos · Dano · Habilidades · Cura e defesa |
+| Monster | Identidade · Movimento · Ataques |
+| NpcQuest: Gate-Keepers | NPC · Destino 1-3 (mapa, X/Y/Z, nome, custo) · Quests que dá / recebe |
+| NpcQuest: NPCs | NPC · Quests que dá / recebe (`InQuests` / `OutQuests` como `1, 2, 3`) |
+| NpcQuest: Quests | Quest · Classes · Grupo e tempo · Início · Objetivo · Textos · Recompensa 1-6 (EP5: 3) |
+| SetItem | Set · Peças (13) · Bônus |
+| DualLayerClothes, Cash | seus campos (Cash também com os 24 itens) |
+
+- Os códigos são listas com nome (elemento, velocidade de ataque, tipo de NPC, facção, tipo de quest, stats das
+  habilidades, armas, etc.); dá para digitar outro número igual.
+- Ao lado de cada ID aparece o nome do item / monstro / NPC / quest e atualiza ao digitar.
+- Os textos longos (descrição, mensagens) vão em caixas grandes. Os campos que não entram em nenhuma seção vão para **Outros**.
+- **OK** valida todos os valores antes de mudar algo; se um estiver fora do intervalo, nada muda. **Ver 3D** abre o modelo
+  do item / monstro / NPC.
+
+**Mais ▾** (no editor):
+- **Edição em massa:** escolha linhas (as visíveis, com a busca aplicada, ou as escolhidas) e até 3 condições (`ItemType = 1`, `MinLevel ≥ 40`, o nome contém...), e mude uma coluna em todas: `= valor`, `+ − × ÷` (se ajusta ao intervalo do campo) ou substituir / adicionar texto. Prévia de cada mudança; desfaz com Ctrl+Z.
+- **Exportar JSON / Importar JSON** (como o Parsec): o arquivo inteiro em JSON (também o que não são linhas, como
+  `QuestLinks`; os blocos binários vão como `{"$hex": ...}`). Ao importar, tudo é validado antes de mudar algo; os textos
+  que não mudaram mantêm seus bytes, então exportar e importar sem mexer deixa o arquivo idêntico (testado com todos os
+  SData, MON, ITM, MLX, Seff e DB*.SData). Serve para qualquer tabela do editor.
+- **Converter episódio** (Item EP5 / EP6 / EP6.4, Skill e NpcSkill EP5 / EP6, NpcQuest EP5 / EP6): os campos que o outro
+  episódio não tem se perdem e os novos ficam em 0; os que mudam de tamanho (p.ex. `Range`) se ajustam. Skill de EP6 para
+  EP5 mantém 9 níveis de 15. No NpcQuest as mensagens de conclusão passam de um formato para o outro. Subir de episódio e
+  voltar deixa o arquivo idêntico. O resultado fica aberto sem salvar.
+- **Exportar descriptografado...**
+
+## Modo escuro
+Botão **Modo escuro** ao lado do idioma: muda todas as janelas abertas e as que abrirem depois; fica lembrado para a próxima vez.
+
+## Converter SData (criptografar / descriptografar / CSV / SQL)
+Botão **Converter SData**: adicione um ou vários `.SData` (do disco ou os selecionados no data.sah) e escolha:
+
+| Ação | Resultado |
+|---|---|
+| Descriptografar | `.SData` sem o SEED (para ferramentas que pedem sem criptografia) |
+| Criptografar | criptografa igual ao cliente (se já estava criptografado, fica igual) |
+| SData → CSV | um `.csv` por tabela (UTF-8, Excel) |
+| CSV → SData | usa o SData original como molde e aplica o CSV; sai criptografado ou não, como o original |
+| SData → SQL | gera o `.sql` para o banco do servidor (veja abaixo) |
+
+Com **Colocar no data.sah** o resultado volta direto para o cliente. `GuildHouse`, `KillStatus` e `PriestTalk` ficam sem
+criptografia no cliente: o conversor avisa e não os criptografa.
+
+## Gerar SQL (atualizar o banco PS_GameDefs)
+No editor: **SQL…**. Gera as consultas para que o servidor use os mesmos valores do cliente:
+
+| SData | Tabela | Chave |
+|---|---|---|
+| Item | `PS_GameDefs.dbo.Items` | `ItemID = Type*1000 + TypeID` |
+| Skill / NpcSkill | `PS_GameDefs.dbo.Skills` | `SkillID` + `SkillLevel` |
+| Cash | `PS_GameDefs.dbo.ProductList` | `ProductCode` |
+
+- **Linhas:** só as alteradas, as selecionadas ou todas.
+- **Modo:** *atualizar/inserir* (UPDATE se existir, INSERT se não) ou *substituir* (DELETE + INSERT).
+- Vai em lotes de 200 com `BEGIN TRAN` / `COMMIT` e `SET XACT_ABORT ON`: se algo falhar, o lote não fica pela metade.
+- **Salvar .sql** (para abrir no SQL Server Management Studio) ou **Executar** direto com pyodbc: servidor (p.ex.
+  `192.168.x.x\SQLEXPRESS` ou `192.168.x.x,1433`), usuário e driver ODBC. A senha não é salva.
+  Para executar do seu PC contra a VM: SQL Server com TCP/IP habilitado (SQL Server Configuration Manager), a porta 1433
+  aberta no firewall da VM e autenticação SQL (usuário `sa` ou outro).
+- Faça uma cópia do banco antes de um *substituir*, principalmente.
+- Depois de atualizar, reinicie o `ps_game` para ele ler as mudanças.
+
+## Patches para o updater (Criar patch)
+Estrutura usada pelo Updater.exe clássico do Shaiya:
+```
+servidor web (pasta Shaiya)            cliente
+  UpdateVersion.ini  PatchFileVersion=N    Version.ini  CurrentVersion=N
+  patch\ps0001.patch ... psNNNN.patch
+```
+O updater baixa e instala os patches cujo número é maior que `CurrentVersion`. Cada `psNNNN.patch` é um `.zip` (deflate)
+com `update.sah` + `update.saf` (misturados em `data.sah`/`data.saf`) e arquivos soltos copiados para a pasta do cliente.
+
+Em **Criar patch** você escolhe a pasta do servidor web, o número (sugere o próximo) e o conteúdo, combinável:
+- **Mudanças feitas no data.sah aberto**: tudo o que você adicionou ou substituiu com esta ferramenta desde o `.bak`.
+  O excluído não viaja: o updater só adiciona ou substitui.
+- **Pasta para data\\**: com a mesma estrutura (`item\item.sdata`, `world\...`).
+- **Arquivos soltos**: `game.exe`, `.dll`, etc. (com suas subpastas).
+
+Cria `patch\psNNNN.patch` e põe `PatchFileVersion=N` no `UpdateVersion.ini` (mantém o resto do arquivo).
+**Aplicar patch** serve para testá-lo num cliente: mistura o patch, copia os soltos e põe `CurrentVersion=N` no `Version.ini`.
+
+### Patches temporários (eventos) e como revertê-los
+Ao **Aplicar patch** pergunta se deve salvar uma cópia do que vai ser substituído. Ela fica em `backup_parches\psNNNN\`
+junto ao `data.sah`:
+```
+backup_parches\ps0005\
+   data\...      versões anteriores dos arquivos do data.sah que o patch substitui
+   sueltos\...   versões anteriores dos arquivos soltos (game.exe, dll...)
+   LEEME.txt     lista de substituídos e de novos
+```
+Para voltar atrás (p.ex. ao terminar o evento de Natal): **Criar patch → ↶ De um backup (reverter)** → escolher essa
+pasta → Criar. Sai um patch novo (ps0006) que devolve os arquivos originais a todos os jogadores.
+
+Os arquivos que o patch adicionou **novos** ficam no `delete.lst` da cópia, e o patch de reversão os apaga. Os que o patch
+apagava também são salvos na cópia, então voltam. Resultado: o cliente fica igual a antes. Os soltos novos (um `.dll` que
+não existia) não podem ser apagados; ficam anotados no `LEEME.txt`.
+
+### Apagar arquivos com um patch (delete.lst)
+Em **Criar patch → Arquivos para apagar** escolha um `.lst` (texto, um caminho por linha, como o SAH Tool mostra):
+```
+Item\evento_velho.dds
+world\natal\arvore.dds
+```
+Vai dentro do patch como `delete.lst` e o updater apaga essas entradas do `data.sah`. Com **A partir das mudanças** as
+entradas que você apagou do data.sah também entram sozinhas. É o mesmo formato do updater do kurtekat.
+
+Recomendado: aplique o patch do evento com cópia **num cliente igual ao dos jogadores** (com todos os patches anteriores),
+assim a cópia tem exatamente as versões que eles têm.
+
+### Como organizar as pastas (de agora em diante)
+**Servidor web** (a pasta que você escolhe em *Criar patch*; é a `Url=` do `ShaiyaUpdater.ini`):
+```
+web\
+   UpdateVersion.ini        PatchFileVersion=5      (último patch)
+                            UpdaterVersion=2        (só se você publicou um updater novo)
+   patch\ps0001.patch ... ps0005.patch
+   updater\ShaiyaUpdater.exe                        (updater novo, opcional)
+   notice.txt  notice_pt.txt  notice_en.txt          (notícias, opcional)
+```
+**O que você coloca em Criar patch:**
+```
+minhas_mudancas\data\        mesma estrutura do data.sah:  Item\Item.SData, world\..., interface\...
+minhas_mudancas\soltos\      mesma estrutura da pasta do jogo: game.exe, *.dll, ShaiyaUpdater.exe...
+minhas_mudancas\apagar.lst   (opcional) um caminho do data.sah por linha: Item\velho.dds
+```
+**Dentro de cada psNNNN.patch** (montado pelo SAH Tool): `update.sah` + `update.saf`, `delete.lst` e os soltos no seu
+caminho (`game.exe`, `data\algo.dll`...).
+**Cliente do jogador:**
+```
+Shaiya\  game.exe  data.sah  data.saf  ShaiyaUpdater.exe  ShaiyaUpdater.ini
+         Version.ini   CurrentVersion=5   UpdaterVersion=2
+```
+
+### Patches de outras ferramentas
+**Ler** também aceita um `.patch`: mostra seu `update.sah`/`.saf`, os soltos e o `delete.lst` (só leitura, dá para extrair
+e ver em 3D). Se o patch tiver um formato diferente (tudo dentro de uma pasta do zip, `Update.SAH`, caminhos com `\`, raiz
+`Data`, versões, tudo dentro de uma pasta `data`, pastas repetidas, `delete.lst` com `data\` na frente...) oferece
+**repará-lo** (o original fica como `.orig`). Mesmo sem reparar, o SAH Tool e o Shaiya Updater o aplicam bem: normalizam ao
+ler. Se o patch estiver danificado (zip quebrado, dados fora do `.saf`) avisa e não aplica nada.
+Linha de comando: `fixpatch psNNNN.patch [saida.patch]`.
+
+## Shaiya Updater (ShaiyaUpdater.exe)
+Updater próprio para os jogadores: vai na **pasta do cliente**, junto ao `data.sah`.
+Ao abrir lê o `Version.ini`, consulta o `UpdateVersion.ini` no servidor, baixa e instala os patches que faltam
+(`patch/psNNNN.patch`; se um arquivo substituído couber no lugar do antigo, é gravado lá e o `.saf` não cresce),
+mostrando o baixado, a **velocidade** (média dos últimos 3 s) e o **tempo restante**
+(`Baixando ps0005.patch (1 de 2) 14.8 MB / 28.6 MB · 3.5 MB/s · faltam 0:04`), e habilita **Jogar**, que abre o
+`game.exe`. Sem conexão, avisa e deixa jogar igual.
+
+**Configuração** (`ShaiyaUpdater.ini`, criado sozinho na primeira vez):
+```
+[Updater]
+Title=Shaiya              nome mostrado
+Url=http://127.0.0.1/     pasta do servidor web (com UpdateVersion.ini e patch/)
+Game=game.exe
+GameArgs=                 argumentos para o game.exe (vazio = nenhum; alguns clientes usam: start game)
+Data=data.sah
+Lang=es                   es / pt / en
+AutoStart=0               1 = abre o jogo sozinho ao terminar
+Timeout=10
+RunAsAdmin=1              1 = abre o jogo como administrador (como botão direito > Executar como administrador)
+auto_compac=1             1 = ao terminar de instalar, compacta o data.saf (libera o espaço do substituído)
+auto_compac_mb=50         só compacta se sobrarem pelo menos estes MB (compactar reescreve o .saf inteiro)
+; --- janela (o que ficar vazio não aparece)
+Description=              texto curto abaixo do título
+Tags=Fantasy,MMORPG,PvP / PvE
+ServerHost=               IP do servidor do jogo -> ONLINE / OFFLINE em cima (verificado a cada 30 s)
+                          auto = o mesmo IP / domínio do Url= (servidor web e jogo na mesma máquina)
+ServerPort=30800
+Discord= / Website=       botões grandes (JOIN DISCORD / VISIT WEBSITE)
+Ranking= Drops= Bosses= Register= Donate= UserPanel=   atalhos da direita / menu do usuário
+ConfigIni=CONFIG.INI      a engrenagem grava FULLSCREEN, SIZE_X e SIZE_Y aqui
+Resolutions=1280x720,1366x768,1600x900,1920x1080,2560x1080,2560x1440,3840x2160
+ApiUrl=                   login opcional (veja abaixo)
+LoginRequired=0           1 = JOGAR só depois de entrar na conta
+PublicKey=                chave pública da sua assinatura: com ela só são instalados patches assinados por você
+Mirrors=                  outras URL com o mesmo do Url=, separadas por vírgula (se o Url= não responder)
+MaxSpeedKB=0              limite de download em KB/s (0 = sem limite; também pela engrenagem)
+Profile=                  servidor escolhido das seções [Server:Nome] (vazio = o principal)
+```
+**Vários servidores:** adicione seções `[Server:Nome]` no final do `.ini` com as chaves que mudam (`Title=`,
+`Url=`, `ServerHost=`, `GameArgs=`, `Data=`...). Em cima, ao lado do título, aparece **▾ Principal** para escolher;
+o updater abre de novo com esse servidor. Se dois servidores usam a mesma pasta do cliente, compartilham os patches
+instalados: use outra pasta ou outro `Data=` para cada um.
+
+**Segurança e downloads**
+- **SHA-256 e assinatura:** ao publicar, o SAH Tool deixa `psNNNN.patch.sha256` (e `.sig` se você criou uma chave em
+  **Ferramentas ▾ → Assinatura de patches**). O updater controla que o patch chegue inteiro; com `PublicKey=` também
+  exige a assinatura, assim ninguém consegue colocar um patch ou updater falso mesmo mudando os arquivos do servidor
+  web ou a conexão. Assinatura Ed25519 em Python puro (não precisa instalar nada).
+- **Retomar:** os downloads ficam em `updater_cache\` e, se forem cortados, continuam de onde estavam (se o servidor
+  web aceitar *Range*, como Apache, IIS, Nginx ou `servidor_web.bat` + `servidor_web.py`).
+- **Pausar / limite:** **⏸ Pausar** embaixo à esquerda durante o download; o limite de KB/s na engrenagem.
+- **Espelhos:** se o `Url=` não responder, tenta os do `Mirrors=` em ordem.
+- **Notas por patch:** o que você escrever em *Novidades do patch* ao criá-lo (`patch\psNNNN.txt`, ou
+  `psNNNN_pt.txt` / `_en.txt` por idioma) aparece acima das notícias ao instalar.
+- **Reparar cliente** (engrenagem): com **Ferramentas ▾ → Preparar reparo do cliente** o servidor tem a lista de
+  arquivos de um cliente sadio com seu SHA-256 (`repair\`); o updater verifica o do jogador e baixa só o que falta
+  ou está danificado, e depois segue com os patches.
+- **Instalar o cliente do zero:** se o updater estiver numa pasta sem `data.sah` e o servidor tiver o reparo montado (`repair\`), oferece **Instalar o cliente (tamanho)**: baixa tudo, verifica o SHA-256 de cada arquivo, monta o `data.sah`/`data.saf` e depois segue com os patches. Se for cortado, continua de onde parou. Para um amigo novo basta passar `ShaiyaUpdater.exe` e `ShaiyaUpdater.ini`.
+- **Requisitos:** ao terminar verifica quais DLL do DirectX 9 (`d3dx9_NN.dll`...) e do Visual C++ (`msvcr`, `msvcp`, `vcruntime`) o `game.exe` nomeia e, se faltar alguma no Windows, mostra **⚠ Falta instalar...** com o link de download. Se o `game.exe` estiver comprimido pode não encontrar nenhuma; nesse caso não avisa.
+- **Aviso ao terminar:** se a janela estiver minimizada, ao terminar ela pisca na barra de tarefas e mostra um balão
+  do Windows.
+**Janela estilo "Teos"** (como o updater do Asher): arte em tela cheia (1000x620), barra superior com o estado do
+servidor, configurações, idioma, minimizar e fechar; à esquerda título (ou `logo.png`), descrição, etiquetas, botões
+Discord / Site e **o nosso painel de notícias** (`notice.txt`); à direita os atalhos (Ranking, Drops, Chefes, Criar
+conta, Doar); embaixo o estado com velocidade e tempo restante, as barras e **JOGAR**.
+- **⚙ Configurações:** tela cheia e resolução, salvas no `CONFIG.INI` do jogo (só muda essas 3 linhas; não precisa mais do `CONFIG.exe`).
+- **Jogo aberto:** se já houver uma janela do jogo, não atualiza (o data.sah está em uso) e avisa.
+- **Login (opcional):** com `ApiUrl=` aparece *Entrar na conta*; usa o mesmo contrato do `API/login.php` do updater do
+  Asher (POST JSON `{username, password}` → `{success, message, userId, points, factionCountry}`), então esse PHP serve
+  como está. Mostra usuário, pontos e facção; **Lembrar neste PC** guarda a sessão criptografada com a conta do Windows
+  (DPAPI). Atenção: esse PHP compara a senha em texto puro e ela trafega por HTTP; use HTTPS se o servidor for público.
+
+**Comparação com o updater do Asher** (github.com/ashershaiya/shaiyaupdater): o núcleo dele é o do kurtekat sem
+mudanças (ele mesmo avisa); o novo é a interface (fundo, ONLINE/OFFLINE, configurações, login, botões) e isso é o que foi
+adicionado aqui. O que o nosso já fazia e aquele não: velocidade e tempo restante, arquivos soltos na pasta do jogo,
+substituir o próprio updater sem passar pelo `game.exe "new updater"`, cópia antes de cada patch, patches de outras
+ferramentas reparados, compactação só quando sobra espaço (aquele reconstrói **todo** o `data.saf` ao final de cada
+atualização, o que demora e precisa do dobro de espaço), cliente CN com o índice criptografado, notícias por idioma e três
+idiomas. O painel de notícias dele é um navegador web; aqui fica o nosso `notice.txt`.
+**Compactação automática:** cada patch adiciona os arquivos novos no final do `data.saf`; o substituído fica como espaço
+sem uso. Com `auto_compac=1` o updater reescreve o `.saf` sem esse espaço depois de instalar. Precisa de espaço livre no
+disco para um `.saf` novo (se não houver, não compacta e avisa). Se a luz cair no meio, na próxima vez ele termina ou
+desfaz sozinho: nunca fica um `.sah` que não corresponda ao `.saf`.
+`ShaiyaUpdater.exe` pede permissão de administrador ao abrir (é compilado com `--uac-admin`).
+Se algo falhar ao abrir o jogo, o erro fica em vermelho na janela e no `updater.log` (pasta do cliente).
+**Idioma:** os mesmos do SAH Tool (espanhol, português, inglês). Troca-se com **ES · PT · EN** em cima à direita e fica
+salvo em `Lang=` do `.ini`.
+**Notícias:** coloque um `notice.txt` na pasta do servidor web e ele aparece no painel. Para notícias por idioma adicione
+`notice_es.txt`, `notice_pt.txt` e/ou `notice_en.txt`; se faltar o do idioma escolhido, aparece o `notice.txt`.
+**Skin:** pasta `updater_skin` junto ao .exe, com `background.png` (1000x620), `logo.png` (opcional, no lugar do título) e
+`icon.ico`. A arte do updater do Asher não vem incluída (é do repositório dele); use a sua.
+**Atualiza a si mesmo:** em *Criar patch* escolha o `ShaiyaUpdater.exe` novo no último campo (ou
+`pubupdater servidor ShaiyaUpdater.exe`). Ele fica em `updater\ShaiyaUpdater.exe` do servidor e sobe o `UpdaterVersion` no
+`UpdateVersion.ini`. Ao abrir o updater de um jogador: se o `UpdaterVersion` do servidor for maior que o do `Version.ini`
+dele, baixa o novo, coloca no lugar do antigo (o Windows deixa renomear um .exe aberto), abre e fecha; o novo continua
+com os patches. Também funciona se um patch traz `ShaiyaUpdater.exe` como arquivo solto: é substituído ao terminar de
+instalar. Os demais soltos (`game.exe`, dll...) se atualizam com os patches como sempre.
+
+**Servidor de patches sem instalar nada:** copie o `servidor_web.bat` e o `servidor_web.py` para a pasta do servidor web (a que você escolhe em
+*Criar patch*) e abra-o; fica servindo na porta 80 (`servidor_web.bat 8080` para outra porta).
+- Servidor web **no seu próprio PC** → `Url=http://127.0.0.1/`
+- Servidor web na **máquina virtual** → `Url=http://IP_DA_VM/` (o .bat mostra) e abra a porta no firewall dela.
+  A VM tem que estar em rede *Bridged* ou *Host-only* para o seu PC enxergá-la.
+
+### Mudar o launcher pelo servidor (launcher.ini) e jogadores conectados
+- **launcher.ini** na pasta do servidor web (ao lado de `UpdateVersion.ini`) muda o que todos os jogadores veem sem
+  recompilar nem mexer no `ShaiyaUpdater.ini` deles: `Title`, `Description`, `Tags`, `News` (notícia curta acima das
+  notícias), os links (`Discord`, `Website`, `Ranking`, `Drops`, `Bosses`, `Register`, `Donate`, `UserPanel`) e as
+  imagens `Background` / `Logo` (um `.png` dessa mesma pasta; baixado uma vez). Exemplo: `launcher.ini.ejemplo`.
+  `Url`, `Game`, `PublicKey` e tudo o que decide o que se baixa ou se executa **não** podem ser mudados por ali.
+  Vale ao abrir o updater (o último baixado; na primeira vez, se o servidor responder em 2 segundos).
+- **Jogadores conectados:** `servidor_web.bat 80 --online` publica `status.json` e o updater mostra
+  `ONLINE · 23 jogando`. Conta a cada 60 s com `sqlcmd` (vem com o SQL Server) e a conta do Windows: nenhuma senha é
+  salva nem é preciso abrir a porta 1433. Outro SQL: `--online --sql 192.168.0.10`.
+
+## Compilar e publicar no GitHub (automático)
+`.github/workflows/release.yml`: ao enviar uma etiqueta de versão (`git tag v1.0.40` e `git push origin v1.0.40`), o
+GitHub compila no Windows os dois `.exe` com `build_exe.bat` e os publica em **Releases** com `SHA256SUMS.txt`. A
+etiqueta deve ser igual a `APP_VER` de `sahtool/__init__.py` (senão para). Também dá para rodar à mão na aba
+**Actions**: ficam como artefato, sem publicar.
+
+## Linha de comando
+```
+run_sah_tool.py list    data.sah [filtro]
+run_sah_tool.py unpack  data.sah pasta
+run_sah_tool.py extract data.sah caminho\interno pasta
+run_sah_tool.py add     data.sah data\item arquivo_ou_pasta ...
+run_sah_tool.py pack    pasta_data novo\data.sah
+run_sah_tool.py compact data.sah [novo\data.sah]   (sem novo = no mesmo lugar)
+run_sah_tool.py restore data.sah
+run_sah_tool.py check   data.sah          (formato e arquivos fora do .saf)
+run_sah_tool.py fixformat data.sah        (passa o .sah para o formato padrão)
+run_sah_tool.py sdatainfo data.sah Item\Item.SData
+run_sah_tool.py mkpatch servidor N [--changes data.sah] [--data pasta] [--loose pasta] [--delete lista.lst] [--no-ini]
+run_sah_tool.py applypatch data.sah psNNNN.patch [--backup [pasta]]
+run_sah_tool.py backuppatch data.sah psNNNN.patch pasta     (só a cópia, sem aplicar)
+run_sah_tool.py patchinfo psNNNN.patch
+run_sah_tool.py fixpatch  psNNNN.patch [saida.patch]
+run_sah_tool.py pubupdater servidor ShaiyaUpdater.exe
+run_sah_tool.py decrypt   arquivo.SData saida.SData
+run_sah_tool.py encrypt   arquivo.SData saida.SData
+run_sah_tool.py sdata2csv arquivo.SData pasta
+run_sah_tool.py csv2sdata original.SData pasta_csv saida.SData
+run_sah_tool.py sdata2sql arquivo.SData saida.sql [replace]
+run_sah_tool.py sdata2json arquivo.SData saida.json          (também .MON .ITM .MLX .Seff DB*.SData...)
+run_sah_tool.py json2sdata original.SData entrada.json saida.SData
+run_sah_tool.py sdataep   arquivo.SData EP5|EP6|EP6.4 saida.SData
+run_sah_tool.py cndecrypt data.sah [decrypted.sah]
+run_sah_tool.py cnencrypt data.sah [saida.sah]
+run_sah_tool.py spkinfo   data.spk
+run_sah_tool.py spk2sah   data.spk data.sah [opções]     (cliente Fawkes -> data.sah + data.saf)
+run_sah_tool.py spkunpack data.spk pasta [opções]
+run_sah_tool.py sahdiff   A.sah B.sah [saida.patch] [--fast]   (o que mudou de A para B; com saída: patch A -> B)
+run_sah_tool.py verify    data.sah
+run_sah_tool.py tex2png   textura.dds saida.png
+run_sah_tool.py png2dds   imagem.png saida.dds [original.dds | DXT1 | DXT3 | DXT5 | ARGB]
+run_sah_tool.py signkey
+run_sah_tool.py signserver servidor
+run_sah_tool.py repairbuild cliente_sadio servidor
+                opções: --names lista.txt  --exe game12.exe  --no-bundled  --no-refs  --numbers  --notes notas.csv
+run_sah_tool.py menu
+```
+(O `.exe` é de janela: para a linha de comando use `run_sah_tool.py`.)
+
+## Estrutura do código
+```
+run_sah_tool.py          inicializador do SAH Tool (e entrada do seu .exe)
+run_updater.py           inicializador do updater (e entrada do ShaiyaUpdater.exe)
+servidor_web.bat / .py   servidor de patches com Python, com Range (copiar para a pasta do servidor web)
+updater_skin\           ícone (e fundo opcional) do updater
+tools\make_icons.py      desenha os dois ícones (prévia em tools\*_preview.png)
+build_exe.bat            compila os dois .exe com PyInstaller
+run_sah_tool.bat         abre o programa sem compilar
+icon\                    .ico do programa
+sahtool\
+  __init__.py            nome, versão, autor e link (APP_VER, APP_AUTHOR, REPO_URL)
+  version_info.py        detalhes dos dois .exe (versão, autor, link)
+  cli.py                 linha de comando
+  console.py             menu no console
+  i18n.py                idioma ativo, tr()
+  language\es.py pt.py en.py   textos (um arquivo por idioma)
+  util.py                nomes de arquivo e tamanhos
+  progress.py            barra de progresso (console ou janela)
+  archive.py             formato .sah/.saf: ler, gravar, índice (também CN)
+  spk.py                 data.spk do cliente Fawkes: descriptografar, nomes, converter para .sah/.saf ou pasta
+  spkdata\              lista de nomes incluída (names.txt.gz) e notas dos sem nome (notes.csv)
+  ops.py                 extrair, adicionar, substituir, excluir, empacotar, compactar, restaurar
+  imaging.py             decodificadores .dds .tga .bmp para o visualizador
+  audio.py               dados e forma de onda de .wav, reprodutor (MCI do Windows)
+  patch.py               patches do updater: criar, publicar, aplicar
+  patchfmt.py            leitura tolerante e reparo de patches de outras ferramentas
+  wld.py                 mapas .WLD: leitura e gravação exatas, alturas
+  svmap.py               mapas do servidor .svmap: leitura e gravação exatas
+  safezones.py           SafeZones.INI (zonas seguras por mapa)
+  sdata\seed.py          criptografia SEED dos SData
+  sdata\schema.py        motor de estruturas (ler/gravar/colunas)
+  sdata\formats.py       Item, Monster, Skill, NpcSkill, SetItem, Cash, KillStatus, DualLayerClothes, GuildHouse, NpcQuest
+  sdata\binfmt.py        tabelas que não são SData: MON, ITM, MLT, MLX, ALT, Seff, zon, ENV, CTL, PC, WTR, DB*.SData
+  sdata\icons.py         ícones de itens e skills
+  sdata\views.py         abas por categoria, nomes de códigos e qual modelo 3D cada item usa
+  sdata\forms.py         seções, nomes de códigos e referências das janelas de edição
+  sdata\convert.py       criptografar/descriptografar, SData <-> CSV
+  sdata\jsonio.py        SData e tabelas <-> JSON
+  sdata\sql.py           consultas para o PS_GameDefs e execução com pyodbc
+  sdata\dbimport.py      importar Items / Mobs / Skills / ProductList do banco para os SData do cliente
+  sdata\compare.py       comparar o mesmo SData de cliente e servidor
+  model3d\               leitura de MON/3DC/3DO/ITM/MLT/MLX/ALT/ANI/SMOD/VANI/DG/WTR/MANI/PC/3DE/EFT e render por software (port do GX Studio)
+  model3d\worldview.py   vista 3D de uma zona do mapa (terreno + objetos)
+  model3d\skilleffects.py efeitos de skills (catálogo do effect-renderer)
+  updater\core.py        updater: configuração, download e instalação de patches, estado do servidor, login
+  updater\window.py      janela do updater
+  gui\app.py             janela principal e ações dos botões
+  gui\navtree.py         árvore de pastas (carga por partes)
+  gui\viewer.py          visualizador de imagens e texto
+  gui\player.py          reprodutor de som
+  gui\winutil.py         ícone e links
+  gui\theme.py           modo escuro
+  gui\patchdlg.py        janela "Criar patch"
+  gui\sdata_editor.py    editor de SData
+  gui\formdlg.py         janela "Editar linha" (por seções)
+  gui\itemwizard.py     assistente "Item novo" (e ícone a partir de uma imagem)
+  gui\convertdlg.py      janela "Converter SData"
+  gui\sqldlg.py          janela "Gerar SQL"
+  gui\cashdlg.py         janela "Produto" do Cash.SData
+  gui\merchantdlg.py     janela "Mercador" do NpcQuest.SData
+  gui\model3d_view.py    janela do visualizador 3D
+  gui\skilleffects_dlg.py janela "Efeitos de skills"
+  gui\wld_editor.py      editor de mapas WLD
+  gui\svmap_editor.py    editor de .svmap, janela Servidor (PSM_Client) e editor de texto
+  gui\dbbrowser.py       janela Banco de dados
+  gui\dbimportdlg.py     janela "Importar do banco"
+  gui\gmpanel.py         painel de GM, drops de monstros e backup
+  gmdb.py                consultas do painel de GM, drops e backup
+  gui\bulkedit.py        edição em massa do editor de SData
+  translate.py           exportar / importar os textos do cliente para traduzir
+  modsdir.py             pasta de mods -> patch com o que mudou
+  events.py              eventos: arquivos, volta atrás e patches de início e fim
+  gui\eventsdlg.py       janela Eventos
+  ed25519.py             assinaturas Ed25519 em Python puro (patches assinados)
+  repair.py              reparar cliente: lista de arquivos com SHA-256 e comparação
+  gui\spkdlg.py          janela "data.spk"
+  gui\tools.py           botão Ferramentas: texturas PNG, quem usa, verificar, procurar, comparar
+  texconv.py             texturas: DDS/TGA/BMP <-> PNG, compressão DXT1/3/5 e mipmaps
+  clientcheck.py         referências entre arquivos, verificar cliente, busca nos SData
+  checks.py              arquivos sem uso, portais, quests e correção de referências quebradas
+  itemcard.py            ficha do item (cliente + banco)
+  itempresets.py         modelos de itens do painel de GM (lapisias, stats, encantamento)
+  syncdiff.py            comparar cliente com servidor (Item / Monster / Cash)
+  sahdiff.py             comparar dois data.sah e patch com as diferenças
+  model3d\objexport.py   exportar o visualizador 3D para OBJ + MTL + PNG
+  model3d\meshio.py      malhas .3DO / .3DC <-> OBJ (importar mantendo esqueleto e pesos)
+  gui\comparedlg.py      janela Comparar cliente e servidor
+licenses\               licenças e créditos (CREDITOS.txt)
+```
+
+## Créditos
+**Lahrenheit** — https://github.com/Lahrenheit/sah-unpacker
+
+Este programa usa funções, formatos e partes do código de outros projetos da comunidade de Shaiya. Obrigado aos seus autores:
+
+| Autor | Projeto | O que foi usado | Licença |
+|---|---|---|---|
+| **Spelunkern** | [GX Studio](https://github.com/Spelunkern/GX-Studio) e Shaiya GX | Visualizador 3D portado (leitura de modelos, animações, efeitos e objetos do mundo, render por software), tabelas de modelos MON/ITM/MLT, abas por categoria, janelas de Produto (Cash) e Mercador (NpcQuest), "Rules in sync" (comparar cliente e servidor), "Import from DB", nomes de códigos das janelas de edição, formato `.svmap`, adaptação da criptografia SEED | BSD-3-Clause |
+| **Matias G Ramirez** (matigramirez) | [Parsec](https://github.com/matigramirez/Parsec) | Formatos dos SData (Item, Skill, Monster, NpcQuest, SetItem, Cash...), constantes SEED, formatos WLD, svmap, MON, ITM, MLT, MLX, ALT, Seff, zon, ENV, CTL, WTR, PC, DB*.SData e `.EFT` EF3, exportar / importar JSON, arquivos de exemplo para os testes | MIT |
+| **ilya** (1ly4337) | [shStudio](https://github.com/1ly4337/shStudio) | Lógica dos ícones de itens e skills, estilo do editor de SData, árvore Servidor (PSM_Client), janela Banco de dados, editor de `.svmap` e "desenhar caixa" | MIT |
+| **cupsocino** | [effect-renderer](https://github.com/cupsocino/effect-renderer) | Catálogo de efeitos de skills (`skill_effect_catalogue.json`, incluído sem mudanças) e a ideia da aba "Skill Effects" | sem licença publicada; incluído com crédito, os direitos são do autor |
+| **Freeyia** | spk.py (Discord) | Formato do `data.spk` do Fawkes (chaves, manifesto, blocos, hash dos nomes), lista de nomes (`names.txt`); a busca de nomes pelo exe, referências e números | — |
+| **josettttt** | (Discord) | Lista de pendentes do `data.spk` (`notes.csv`) e os nomes que faltavam (a lista da build 53127, somada à incluída) | — |
+| **Papi Shaco** | CN_Client_Decryptor | Tabela de chaves e método para descriptografar / criptografar o índice dos clientes CN | — |
+| **Asher** (ashershaiya) | [shaiyaupdater](https://github.com/ashershaiya/shaiyaupdater) | Estilo da janela do updater, estado do servidor, configuração do `CONFIG.INI` e o contrato do `API/login.php` (sem a arte dele) | — |
+| **kurtekat** | Shaiya Updater | Formato do `delete.lst` e estrutura dos patches do updater (base do de Asher) | — |
+| **Vicsind** | WLD Editor e SMOD Viewer | Ideias para o editor de mapas WLD e para abrir modelos soltos no visualizador 3D (o código é novo) | — |
+| KISA | Algoritmo SEED (RFC 4269) | Criptografia dos `.SData` | — |
+
+Os textos completos das licenças estão em `licenses\` (e um resumo em `licenses\CREDITOS.txt`). Se você é autor de um
+desses projetos e quer que algo neste crédito mude, abra uma issue no repositório.
+
+**Adicionar um idioma:** copie `sahtool\language\en.py`, traduza os textos e inclua-o em `LANGS` em `sahtool\i18n.py`.
