@@ -1,4 +1,9 @@
-# SAH Unpacker Tool + Shaiya Updater
+# <img src="https://github.com/Lahrenheit/sah-unpacker/blob/main/IconGroup1-4.png" width="50" height="50"/> SAH Unpacker Tool + <img src="https://github.com/Lahrenheit/sah-unpacker/blob/main/IconGroup2-4.png" width="50" height="50"/> Shaiya Updater
+
+![Stars](https://img.shields.io/github/stars/Lahrenheit/sah-unpacker?style=flat&label=Stars&color=ff69b4) ![Forks](https://img.shields.io/github/forks/Lahrenheit/sah-unpacker?style=flat&label=Forks&color=orange) ![Watchers](https://img.shields.io/github/watchers/Lahrenheit/sah-unpacker?style=flat&label=Watchers&color=blue)
+![Tamaño del repo](https://img.shields.io/github/repo-size/Lahrenheit/sah-unpacker?style=flat) ![Última versión](https://img.shields.io/github/v/release/Lahrenheit/sah-unpacker?style=flat&color=success)
+![Descargas totales](https://img.shields.io/github/downloads/Lahrenheit/sah-unpacker/total?style=flat&color=blue) [![Donate](https://tinyurl.com/2fjj49ru)](http://tinyurl.com/lahrenheit)
+
 
 [Español](README.md) · **English** · [Português](README.pt.md)
 
@@ -543,7 +548,7 @@ Shaiya\  game.exe  data.sah  data.saf  ShaiyaUpdater.exe  ShaiyaUpdater.ini
 - If the patch is damaged (broken zip, data outside the `.saf`), the tool says so and nothing is applied.
 - Command line: `fixpatch psNNNN.patch [output.patch]`.
 
-## Shaiya Updater (ShaiyaUpdater.exe)
+## <img src="https://github.com/Lahrenheit/sah-unpacker/blob/main/IconGroup2-4.png" width="50" height="50"/> Shaiya Updater (ShaiyaUpdater.exe)
 Our own updater for players. It goes in the **client folder**, next to `data.sah`.
 
 When it opens:
@@ -583,6 +588,21 @@ Mirrors=                  other URLs with the same content as Url=, comma-separa
 MaxSpeedKB=0              download limit in KB/s (0 = no limit; also from the gear)
 Profile=                  chosen server from the [Server:Name] sections (empty = the main one)
 ```
+
+UpdaterVersion.ini
+```
+[Version]
+PatchFileVersion=0
+UpdaterVersion=0
+```
+
+Version.ini
+```
+[Version]
+CurrentVersion=0
+UpdaterVersion=0
+```
+
 **Several servers:** add `[Server:Name]` sections at the end of the `.ini` with the keys that change (`Title=`,
 `Url=`, `ServerHost=`, `GameArgs=`, `Data=`...). At the top, next to the title, **▾ Main** lets you choose; the
 updater reopens with that server. If two servers use the same client folder they share the installed patches: use
