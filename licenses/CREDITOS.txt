@@ -1,0 +1,48 @@
+SAH Unpacker Tool + Shaiya Updater - Lahrenheit - https://github.com/Lahrenheit/sah-unpacker
+
+Creditos / Credits / Creditos
+=============================
+Este programa usa funciones, formatos y partes de codigo de estos proyectos. Gracias a sus autores.
+This program uses features, formats and parts of the code of these projects. Thanks to their authors.
+Este programa usa funcoes, formatos e partes do codigo destes projetos. Obrigado aos seus autores.
+
+Spelunkern - GX Studio (https://github.com/Spelunkern/GX-Studio) y Shaiya GX - BSD-3-Clause
+    Visor 3D (sahtool\model3d: core, effects, world, tables, scenes), pestanas por categoria, ventanas
+    Producto y Mercader, comparar cliente/servidor, importar de la base, nombres de codigos, formato .svmap,
+    adaptacion del cifrado SEED.
+    Licencias: GX-Studio-BSD-3.txt, GX-Shaiya-GX.txt
+
+Matias G Ramirez (matigramirez) - Parsec (https://github.com/matigramirez/Parsec) - MIT
+    Formatos de SData, constantes SEED, WLD, svmap, MON, ITM, MLT, MLX, ALT, Seff, zon, ENV, CTL, WTR, PC,
+    DB*.SData, .EFT EF3, JSON.
+    Licencias: Parsec-MIT.txt, GX-Parsec.txt
+
+ilya (1ly4337) - shStudio (https://github.com/1ly4337/shStudio) - MIT
+    Logica de iconos, estilo del editor de SData, arbol Servidor, ventana Base de datos, editor .svmap.
+    Licencias: shStudio-MIT.txt, GX-shStudio.txt
+
+cupsocino - effect-renderer (https://github.com/cupsocino/effect-renderer)
+    skill_effect_catalogue.json incluido sin cambios. Ver effect-renderer-catalogo.txt
+
+Freeyia - spk.py (Discord)
+    Formato del data.spk de Fawkes (claves, manifiesto, bloques, hash de nombres), lista de nombres
+    (sahtool\spkdata\names.txt.gz); busqueda de nombres (exe, referencias, numeros).
+
+josettttt (Discord)
+    Lista de pendientes del data.spk (sahtool\spkdata\notes.csv) y los nombres que faltaban
+    (lista de la build 53127, sumada a names.txt.gz).
+
+Papi Shaco - CN_Client_Decryptor
+    Tabla de claves y metodo del indice cifrado de los clientes CN (sahtool\archive.py).
+
+Asher (ashershaiya) - shaiyaupdater (https://github.com/ashershaiya/shaiyaupdater)
+    Estilo de la ventana del updater, estado del servidor, CONFIG.INI y contrato de API/login.php (sin su arte).
+
+kurtekat - Shaiya Updater
+    Formato de delete.lst y estructura de los parches del updater.
+
+Vicsind - WLD Editor y SMOD Viewer
+    Ideas para el editor de mapas WLD y el visor de modelos sueltos (codigo nuevo).
+
+KISA - algoritmo SEED (RFC 4269)
+    Cifrado de los .SData.
