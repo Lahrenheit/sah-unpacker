@@ -1,9 +1,0 @@
-# El programa necesita Python 3.10+ con tkinter (viene en el instalador oficial).
-# numpy: descifrado rapido de los .SData en el editor (sin numpy funciona, pero Item.SData tarda ~7 s).
-numpy
-# Opcional: Pillow, para ver .jpg en el visor.
-pillow
-# Para crear el .exe (lo instala build_exe.bat):
-pyinstaller
-# Opcional: pyodbc, para ejecutar el SQL generado directo en el SQL Server.
-pyodbc
