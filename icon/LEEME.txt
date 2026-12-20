@@ -1,0 +1,3 @@
+Pone aca un archivo .ico (por ejemplo sah_tool.ico).
+build_exe.bat lo usa como icono del .exe y la ventana lo usa como icono de la barra de tareas.
+Si no hay ninguno, se usa el icono por defecto.
