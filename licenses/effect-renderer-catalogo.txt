@@ -1,3 +1,0 @@
-skill_effect_catalogue.json (sahtool\model3d\data\)
-Origen: effect-renderer de cupsocino - https://github.com/cupsocino/effect-renderer (src/skill_effect_catalogue.json).
-El repositorio no publica una licencia; se incluye sin cambios y con este credito. Todos los derechos son de su autor.
